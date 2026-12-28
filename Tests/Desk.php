@@ -77,6 +77,7 @@ final class Desk
             'URL' => \Illuminate\Support\Facades\URL::class, 'Helper' => \App\Misc\Helper::class, 'Option' => \App\Option::class,
             'Config' => \Illuminate\Support\Facades\Config::class, 'Auth' => \Illuminate\Support\Facades\Auth::class,
             'Cache' => \Illuminate\Support\Facades\Cache::class, 'Session' => \Illuminate\Support\Facades\Session::class,
+            'MailHelper' => \App\Misc\Mail::class,
             'Route' => \Illuminate\Support\Facades\Route::class] as $alias => $class) {
             class_alias($class, $alias);
         }
@@ -110,7 +111,8 @@ final class Desk
     private function seed(): void
     {
         DB::unprepared('
-            CREATE TABLE users (id INTEGER PRIMARY KEY, role INTEGER, type INTEGER, status INTEGER, permissions TEXT);
+            CREATE TABLE users (id INTEGER PRIMARY KEY, role INTEGER, type INTEGER, status INTEGER, permissions TEXT,
+                first_name TEXT, last_name TEXT, timezone TEXT);
             CREATE TABLE modules (id INTEGER PRIMARY KEY, alias TEXT, active INTEGER);
             CREATE TABLE options (id INTEGER PRIMARY KEY, name TEXT UNIQUE, value TEXT);
             CREATE TABLE activity_logs (id INTEGER PRIMARY KEY, log_name TEXT, description TEXT, subject_id INTEGER,
@@ -118,7 +120,9 @@ final class Desk
             CREATE TABLE mailboxes (id INTEGER PRIMARY KEY, name TEXT, meta TEXT);
             CREATE TABLE mailbox_user (user_id INTEGER, mailbox_id INTEGER, hide INTEGER, mute INTEGER, access TEXT);
             CREATE TABLE conversations (id INTEGER PRIMARY KEY, mailbox_id INTEGER, user_id INTEGER, created_by_user_id INTEGER, state INTEGER,
-                subject TEXT, updated_at TEXT, threads_count INTEGER DEFAULT 0);
+                subject TEXT, updated_at TEXT, threads_count INTEGER DEFAULT 0,
+                status INTEGER, last_reply_from INTEGER, last_reply_at TEXT, created_at TEXT, customer_id INTEGER);
+            CREATE TABLE customers (id INTEGER PRIMARY KEY, first_name TEXT, last_name TEXT);
             CREATE TABLE master_inbox_user_states (user_id INTEGER, conversation_id INTEGER, needs_attention_hidden_until TEXT);
             CREATE TABLE threads (id INTEGER PRIMARY KEY, conversation_id INTEGER, type INTEGER, state INTEGER, body TEXT);
         ');
@@ -223,6 +227,9 @@ final class Desk
         $this->as(1);
         Catalog::all();
         Catalog::discover(__DIR__.'/Providers', __NAMESPACE__.'\\Providers');
+        // Generate links without entering a conversation or registering its side effects.
+        app('router')->get('conversation/{id}', static fn () => 'fixture')->name('conversations.view');
+        app()->register(\Modules\MasterInbox\Providers\MasterInboxServiceProvider::class);
         app()->register(AIAssistServiceProvider::class);
         app('router')->getRoutes()->refreshNameLookups();
         $this->check('installation','two active legacy drivers and no saved Core switches',

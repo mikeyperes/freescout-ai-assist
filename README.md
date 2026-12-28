@@ -4,9 +4,9 @@ AI Assist drafts replies, applies templates and polishes grammar in the FreeScou
 
 ## Identity
 
-- FreeScout module version 2.0.3 in `Modules/HexawebAIAssist`
+- FreeScout module version 2.0.4 in `Modules/HexawebAIAssist`
 - Alias `hexawebaiassist`, provider `Modules\HexawebAIAssist\Providers\AIAssistServiceProvider`
-- FreeScout 1.8.241 or later, Hexa Core 1.1.2 or later. Master Inbox with its columns, badge and row action interfaces is optional. The two legacy provider modules are required only while they own the credentials.
+- FreeScout 1.8.241 or later, Hexa Core 1.1.2 or later. Master Inbox is optional. Use 1.11.0 or later for the page-loaded action, columns, badges and row actions. The two legacy provider modules are required only while they own the credentials.
 
 ## Required packages and tools
 
@@ -76,7 +76,7 @@ Use `/app-settings/hexacore?module=hexawebaiassist`. Core stores the module swit
 
 ## Extension points
 
-`Providers/AIAssistServiceProvider.php` attaches `reply_form.after`, `new_conversation_form.after`, `conversation.after_threads`, `menu.manage.append` and `javascript`. `Providers/InboxHooks.php` attaches `masterinbox.columns`, `masterinbox.row_actions` and optional `schedule`. Master Inbox owns escaping, visibility and badge markup. The panel retains the 280px sidebar clearance and resets at 1100px. Core's named properties follow Standard, Rail, Letter, Board and Signal.
+`Providers/AIAssistServiceProvider.php` attaches `reply_form.after`, `new_conversation_form.after`, `conversation.after_threads`, `menu.manage.append` and `javascript`. `Providers/InboxHooks.php` attaches `masterinbox.columns`, `masterinbox.page_loaded`, `masterinbox.row_actions` and optional `schedule`. The page action supplies the authorized tickets and viewing context. Priority and summary share a single read of stored results per page, including refresh and View As. A standalone row looks up its result once, including a missing result. With both columns off, no page listener is registered. Master Inbox owns escaping, visibility and badge markup. The panel retains the 280px sidebar clearance and resets at 1100px. Core's named properties follow Standard, Rail, Letter, Board and Signal.
 
 ## What it calls
 
@@ -100,4 +100,4 @@ Run from the FreeScout root on a test desk using PHP 8.2. Leave out the PDO exte
 AI_BROWSER=1 /opt/alt/php82/usr/bin/php -d extension=pdo_sqlite -d display_errors=1 -d log_errors=0 -d error_reporting=22527 -r 'require "vendor/autoload.php"; (new Modules\HexawebAIAssist\Tests\Desk())->run();'
 ```
 
-The suite boots an isolated SQLite memory database, ephemeral encryption, array sessions, synthetic users and tickets, and a mock-only transport. It never boots the live environment, delivers mail, alerts staff or contacts an AI model. Each check says **real FreeScout** for actual framework, policy, controller, hook or phone-reader behavior on fixtures, or **simulated** for inputs, offline network responses and browser scenarios. Chrome uses local markup and styles, blocks external connections and tests both color modes at 1440px and 900px. `Tests/Providers/Example.php` is a single additional driver. The isolated test desk scans that fixture directory with the same discovery method used for the production drivers. `Tests/ProviderTest.php` exercises its editor controls, preferences, credit, templates, access rules, request, cost and history. `Tests/FailureTest.php` verifies both providers’ diagnostics, redaction, bounded output, disabled logging and recovery. Offline Chrome checks that an error appears without replacing the draft. The reservation checks interleave two workers in SQLite. They do not measure parallel MySQL load. See [individual results](Tests/RESULTS.md).
+The suite boots an isolated SQLite memory database, ephemeral encryption, array sessions, synthetic users and tickets, and a mock-only transport. It never boots the live environment, delivers mail, alerts staff or contacts an AI model. Each check says **real FreeScout** for actual framework, policy, controller, hook or phone-reader behavior on fixtures, or **simulated** for inputs, offline network responses and browser scenarios. Chrome uses local markup and styles, blocks external connections and tests both color modes at 1440px and 900px. `Tests/Providers/Example.php` is a single additional driver. The isolated test desk scans that fixture directory with the same discovery method used for the production drivers. `Tests/ProviderTest.php` exercises its editor controls, preferences, credit, templates, access rules, request, cost and history. `Tests/FailureTest.php` verifies both providers’ diagnostics, redaction, bounded output, disabled logging and recovery. Offline Chrome checks that an error appears without replacing the draft. The reservation checks interleave two workers in SQLite. They do not measure parallel MySQL load. The inbox tests count queries across both GET routes as an administrator and in View As, verify that disabled columns cost no listener queries and check that no analysis is reserved or requested. See [individual results](Tests/RESULTS.md).

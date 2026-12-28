@@ -9,31 +9,15 @@ use Modules\HexawebAIAssist\Settings\Features;
 final class Columns
 {
     private array $items = [];
-    private ?object $page = null;
     private const RANKS = [1=>['Low','mi-tone-1'], 2=>['Normal','mi-tone-2'],
         3=>['High','mi-tone-3'], 4=>['Urgent','mi-tone-4']];
 
-    /** Prime the current page including read-only perspectives and refresh fragments. */
-    public function prime($view): void
+    /** Share one lookup between both columns and the action for this page only. */
+    public function pageLoaded(\Illuminate\Support\Collection $rows, array $context): void
     {
-        if (!Policy::visible()) {
-            return;
-        }
-        $page = $view->getData()['conversations'] ?? [];
-        if (is_object($page)) {
-            if ($this->page === $page) {
-                return;
-            }
-            $this->page = $page;
-        }
-        $ids = [];
-        foreach ($page as $ticket) {
-            if (!array_key_exists($ticket->id, $this->items)) {
-                $ids[] = $ticket->id;
-            }
-        }
-        if ($ids) {
-            $this->load($ids);
+        $this->items = [];
+        if (Policy::visible()) {
+            $this->load($rows->pluck('id')->all());
         }
     }
 
@@ -63,6 +47,10 @@ final class Columns
     /** Refuse stale results after ticket changes. */
     private function current(object $ticket): ?object
     {
+        // A standalone row has no page event. A cached null is already a completed lookup.
+        if (!array_key_exists($ticket->id, $this->items) && Policy::visible()) {
+            $this->load([$ticket->id]);
+        }
         $row = $this->items[$ticket->id] ?? null;
         return $row && $row->ticket_version === Policy::version($ticket) ? $row : null;
     }

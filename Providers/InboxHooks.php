@@ -18,8 +18,11 @@ final class InboxHooks
         $columns = new Columns();
         \Eventy::addFilter('masterinbox.columns', [$columns,'definitions'], 20, 2);
         \Eventy::addFilter('masterinbox.row_actions', [$columns,'actions'], 20, 3);
-        // Laravel 5.5 accepts closures or class strings for view composers.
-        view()->composer(['masterinbox::inbox','masterinbox::partials.row'], \Closure::fromCallable([$columns,'prime']));
+        // Summary: load stored insights before any inbox row renders.
+        // Issue: composing private inbox views tied both columns to the host's templates.
+        // Solution: subscribe once to the authorized page, including refresh and View As.
+        // Test: InboxPageTest counts reads for both routes and perspectives.
+        \Eventy::addAction('masterinbox.page_loaded', [$columns,'pageLoaded'], 20, 2);
         if (Features::on('background') && Policy::limit()) {
             \Eventy::addFilter('schedule', static function ($schedule) {
                 $schedule->command('ai-assist:analyze')->everyFiveMinutes()->withoutOverlapping();

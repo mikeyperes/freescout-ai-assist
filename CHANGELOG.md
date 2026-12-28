@@ -1,3 +1,9 @@
+## 2.0.4 - 2026-12-28
+- Added: Full-page query counts for both inbox routes and perspectives, standalone rows and disabled columns.
+- Changed: Priority and summary now share the authorized collection supplied by Master Inbox 1.11.0.
+- Fixed: Standalone rows can still load a stored result once without a page event.
+- Removed: The two view composers that depended on Master Inbox templates.
+
 ## 2.0.3 - 2026-12-28
 - Added: Tests for response media types, truncated JSON and the local credential filter.
 - Changed: Require Hexa Core 1.1.2 and use its failure details for HTTP and transport errors.

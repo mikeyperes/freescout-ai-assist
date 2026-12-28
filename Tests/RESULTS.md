@@ -1,6 +1,6 @@
-# AI Assist 2.0.3 verification
+# AI Assist 2.0.4 verification
 
-2026-12-28, PHP 8.2, Core 1.1.2. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
+2026-12-28, PHP 8.2, Core 1.1.2 and Master Inbox 1.11.0. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
 
 ```text
 PASS [simulated] isolation memory database, no mail, queue or notifications
@@ -180,6 +180,14 @@ PASS [simulated] background off
 PASS [simulated] background missing owner refused
 PASS [simulated] background unbounded batch refused
 PASS [simulated] background one scheduled request
+PASS [real FreeScout] inbox disabled page listener executes zero SQL
+PASS [simulated] inbox standalone columns share a single lookup
+PASS [simulated] inbox standalone missing result is cached
+PASS [real FreeScout] inbox list 50 priorities and summaries in one read
+PASS [real FreeScout] inbox refresh 50 priorities and summaries in one read
+PASS [real FreeScout] inbox View As 50 priorities and summaries in one read
+PASS [real FreeScout] inbox View As refresh 50 priorities and summaries in one read
+PASS [real FreeScout] inbox page reads never request or reserve analysis
 PASS [simulated] balances legacy refresh denied
 PASS [simulated] migration different key refused
 PASS [real FreeScout] migration no partial import
@@ -200,7 +208,7 @@ PASS [simulated] providers gpt integrated
 PASS [simulated] installation no legacy fallback on a fresh desk
 PASS [simulated] installation off blocks editor
 PASS [simulated] installation off blocks settings change
-{"isolation":1,"installation":4,"panel":10,"browser":26,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"errors":35,"settings":10,"templates":11,"third":12,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
-{"simulated":147,"real FreeScout":50}
-TOTAL 197 passed
+{"isolation":1,"installation":4,"panel":10,"browser":26,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"errors":35,"settings":10,"templates":11,"third":12,"insights":17,"inbox":16,"background":4,"balances":5,"migration":6,"phone":2}
+{"simulated":149,"real FreeScout":56}
+TOTAL 205 passed
 ```

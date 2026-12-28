@@ -41,9 +41,7 @@ final class InsightTest
         $desk->check('inbox','one POST for both fields',$post->isRedirect() && $desk->mock->count()===0
             && DB::table('ai_ticket_insights')->value('state')==='ready',true);
         $visible = Conversation::findOrFail(1);
-        $page = new \Illuminate\Pagination\LengthAwarePaginator([$visible],1,50);
-        $view = view('hexawebaiassist::theme',['conversations'=>$page]);
-        app('events')->dispatch('composing: masterinbox::partials.row',[$view]);
+        \Eventy::action('masterinbox.page_loaded', collect([$visible]), []);
         $desk->check('inbox','registered columns receive the page',
             $registered['ai_summary']['value']($visible,[])==='First line'
             && $registered['ai_priority']['value']($visible,[])[0]['label']==='Urgent',true);
@@ -89,5 +87,6 @@ final class InsightTest
         $desk->switches(['rank'=>false]);
         $desk->rejects('inbox','switched off route',403,fn ()=>$desk->visit('/hexaweb/ai/analyze/1','POST'),true);
         (new BackgroundTest())->run($desk);
+        (new InboxPageTest())->run($desk);
     }
 }
