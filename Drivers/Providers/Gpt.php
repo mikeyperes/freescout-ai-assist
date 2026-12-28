@@ -6,6 +6,7 @@ use App\Option;
 use Modules\HexaCore\Core\Core;
 use Modules\HexawebAIAssist\Settings\Features;
 use Modules\HexawebAIAssist\Drivers\Provider;
+use Modules\HexawebAIAssist\Drivers\ProviderError;
 
 /** Adapt GPT messages and usage to the shared model service. */
 final class Gpt implements Provider
@@ -94,5 +95,22 @@ final class Gpt implements Provider
     public function answer(array $data): array
     {
         return [$data['choices'][0]['message']['content'] ?? '', $data['usage']['prompt_tokens'] ?? 0, $data['usage']['completion_tokens'] ?? 0];
+    }
+
+    /** Map the GPT error fields before applying generic HTTP fallbacks. */
+    public function failure(int $status, #[\SensitiveParameter] array $data, #[\SensitiveParameter] string $key): ProviderError
+    {
+        $error = is_array($data['error'] ?? null) ? $data['error'] : [];
+        $type = $error['type'] ?? null;
+        $code = $error['code'] ?? null;
+        $kind = [$code, $type];
+        $hint = match (true) {
+            in_array('insufficient_quota', $kind, true), in_array('billing_hard_limit_reached', $kind, true) => ProviderError::CREDITS,
+            in_array('invalid_api_key', $kind, true), in_array('authentication_error', $kind, true) => ProviderError::KEY,
+            in_array('rate_limit_exceeded', $kind, true), in_array('rate_limit_error', $kind, true) => ProviderError::RATE,
+            in_array('timeout', $kind, true), in_array('request_timeout', $kind, true) => ProviderError::TIMEOUT,
+            default => null,
+        };
+        return ProviderError::from($status, $key, $hint, $type, $error['message'] ?? null, $code);
     }
 }

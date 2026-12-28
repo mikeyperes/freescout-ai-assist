@@ -1,0 +1,57 @@
+<?php
+/** Separate the bounded administrator diagnostic from the public reply-editor hint. */
+namespace Modules\HexawebAIAssist\Drivers;
+
+/** Keep provider prose out of staff responses and secret material out of both channels. */
+final class ProviderError
+{
+    public const CREDITS = 'The AI account is out of credits. Contact an administrator.';
+    public const KEY = 'The AI provider rejected the API key. Contact an administrator.';
+    public const RATE = 'Too many AI requests. Wait a moment and try again.';
+    public const UNREACHABLE = 'The AI provider is unreachable. Try again later.';
+    public const TIMEOUT = 'The AI request timed out. Try again later.';
+    public const UNKNOWN = 'AI request failed.';
+
+    /** Construct a safe record without retaining the original payload or key. */
+    private function __construct(public readonly string $staff, public readonly string $detail) {}
+
+    /** Keep the HTTP status even if the server returned an unrecognized error document. */
+    public static function from(int $status, #[\SensitiveParameter] string $key, ?string $hint = null,
+        #[\SensitiveParameter] mixed $type = '', #[\SensitiveParameter] mixed $message = '',
+        #[\SensitiveParameter] mixed $code = ''): self
+    {
+        $hint ??= match ($status) {
+            401 => self::KEY,
+            408, 504 => self::TIMEOUT,
+            429 => self::RATE,
+            0, 502, 503 => self::UNREACHABLE,
+            default => self::UNKNOWN,
+        };
+        $fields = [$status ? 'HTTP '.$status : 'Transport error'];
+        foreach (['type'=>$type, 'code'=>$code, 'message'=>$message] as $name=>$value) {
+            if (is_string($value) && trim($value) !== '') {
+                $fields[] = $name.'='.self::clean($value, $key, $name === 'message' ? 400 : 80);
+            }
+        }
+        if (count($fields) === 1) {
+            $fields[] = $hint;
+        }
+        return new self($hint, implode(' | ', $fields));
+    }
+
+    /** Suppress raw exchanges if a provider or input accidentally echoes authentication data. */
+    public static function sensitive(#[\SensitiveParameter] string $value, #[\SensitiveParameter] string $key): bool
+    {
+        return str_contains($value, $key) || preg_match('/\b(?:authorization|x-api-key)\b["\\\\\s]*:/i', $value) === 1;
+    }
+
+    /** Strip credentials before truncating, even when an upstream error quotes a request header. */
+    private static function clean(#[\SensitiveParameter] string $value, #[\SensitiveParameter] string $key, int $limit): string
+    {
+        $value = str_replace([$key, rawurlencode($key), urlencode($key)], '[redacted]', $value);
+        $value = preg_replace('/(?:proxy-)?authorization\b.*|(?:x[-_])?api[-_ ]?key["\x27\s]*[:=].*|\b(?:bearer|basic)\s+\S+.*/is', '[redacted]', $value);
+        $value = preg_replace('/\bsk-[a-z0-9_.*-]+|[a-z0-9_-]{36,}/i', '[redacted]', $value);
+        $value = trim(preg_replace('/[\p{C}\s]+/u', ' ', $value) ?? '');
+        return mb_substr(str_replace($key, '[redacted]', $value), 0, $limit);
+    }
+}

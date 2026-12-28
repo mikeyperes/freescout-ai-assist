@@ -4,6 +4,8 @@ namespace Modules\HexawebAIAssist\Providers;
 
 use Modules\HexaCore\Core\Core;
 use App\Module;
+use GuzzleHttp\Client;
+use Modules\HexawebAIAssist\Drivers\FailureObserver;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\ServiceProvider;
 use Modules\HexawebAIAssist\Console\AnalyzeTickets;
@@ -25,6 +27,13 @@ final class AIAssistServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Dispatcher::class);
+        $observer = new FailureObserver();
+        $this->app->instance(FailureObserver::class, $observer);
+        $this->app->resolving(Client::class, $observer->remember(...));
+        // A host may already supply its own shared client before providers register.
+        if ($this->app->resolved(Client::class) && $this->app->isShared(Client::class)) {
+            $observer->remember($this->app->make(Client::class));
+        }
     }
 
     /** Register the Core contract without importing keys or altering installation flags. */

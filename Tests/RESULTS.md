@@ -1,6 +1,6 @@
-# AI Assist 2.0.1 verification
+# AI Assist 2.0.2 verification
 
-2026-12-28, PHP 8.2, Core 1.1.0. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
+2026-12-28, PHP 8.2, Core 1.1.1. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
 
 ```text
 PASS [simulated] isolation memory database, no mail, queue or notifications
@@ -26,6 +26,7 @@ PASS [simulated] browser 1440 board-light
 PASS [simulated] browser 1440 board-dark
 PASS [simulated] browser 1440 signal-light
 PASS [simulated] browser 1440 signal-dark
+PASS [simulated] browser 1440 staff failure hint and untouched draft
 PASS [simulated] browser 1440 controls and three offline POST requests
 PASS [simulated] browser 900 no JavaScript errors
 PASS [simulated] browser 900 standard-light
@@ -38,6 +39,7 @@ PASS [simulated] browser 900 board-light
 PASS [simulated] browser 900 board-dark
 PASS [simulated] browser 900 signal-light
 PASS [simulated] browser 900 signal-dark
+PASS [simulated] browser 900 staff failure hint and untouched draft
 PASS [simulated] browser 900 controls and three offline POST requests
 PASS [simulated] context only ten published messages
 PASS [simulated] compose claude answer and usage
@@ -76,6 +78,31 @@ PASS [simulated] providers unknown provider
 PASS [simulated] providers failure sanitized without retry
 PASS [simulated] logs disabled history
 PASS [real FreeScout] access inactive staff
+PASS [simulated] errors claude 400 invalid_request_error
+PASS [simulated] errors claude 401 authentication_error
+PASS [simulated] errors claude 429 rate_limit_error
+PASS [simulated] errors claude 529 overloaded_error
+PASS [simulated] errors claude 504 gateway_error
+PASS [simulated] errors claude 400 invalid_request_error
+PASS [simulated] errors claude Connection refused
+PASS [simulated] errors claude cURL error 28: Operation timed out
+PASS [simulated] errors claude malformed body
+PASS [simulated] errors claude redacted before logging
+PASS [simulated] errors claude bounded UTF-8 reason
+PASS [simulated] errors gpt 429 insufficient_quota
+PASS [simulated] errors gpt 401 invalid_request_error
+PASS [simulated] errors gpt 429 requests
+PASS [simulated] errors gpt 503 server_error
+PASS [simulated] errors gpt 504 gateway_error
+PASS [simulated] errors gpt 400 invalid_request_error
+PASS [simulated] errors gpt Connection refused
+PASS [simulated] errors gpt cURL error 28: Operation timed out
+PASS [simulated] errors gpt malformed body
+PASS [simulated] errors gpt redacted before logging
+PASS [simulated] errors gpt bounded UTF-8 reason
+PASS [real FreeScout] errors admin sees safe details for both drivers
+PASS [simulated] errors logging disabled still gives a hint
+PASS [simulated] errors next response has no stale diagnostic
 PASS [real FreeScout] access user cannot clear history
 PASS [real FreeScout] settings non-admin
 PASS [real FreeScout] templates non-admin
@@ -163,7 +190,7 @@ PASS [simulated] providers gpt integrated
 PASS [simulated] installation no legacy fallback on a fresh desk
 PASS [simulated] installation off blocks editor
 PASS [simulated] installation off blocks settings change
-{"isolation":1,"installation":4,"panel":10,"browser":24,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"settings":10,"templates":11,"third":12,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
-{"simulated":111,"real FreeScout":49}
-TOTAL 160 passed
+{"isolation":1,"installation":4,"panel":10,"browser":26,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"errors":25,"settings":10,"templates":11,"third":12,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
+{"simulated":137,"real FreeScout":50}
+TOTAL 187 passed
 ```

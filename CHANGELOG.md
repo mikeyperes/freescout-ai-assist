@@ -1,3 +1,9 @@
+## 2.0.2 - 2026-12-28
+- Added: Bounded provider diagnostics for administrators and plain-language failure hints for staff.
+- Changed: Each provider interprets its own error format. Core still owns the single HTTPS attempt.
+- Fixed: Insufficient credit and temporary throttling are distinguished even when both return HTTP 429.
+- Removed: The generic-only failure path for recognized account and connection problems.
+
 ## 2.0.1 - 2026-12-28
 - Added: A single-class test driver and twelve checks covering its discovery, controls, credit, permissions, response, costs and logs.
 - Changed: Driver classes own their labels, descriptions, rate tables, settings destinations and credit capabilities.

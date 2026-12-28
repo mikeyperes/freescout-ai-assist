@@ -3,6 +3,7 @@
 namespace Modules\HexawebAIAssist\Tests\Providers;
 
 use Modules\HexawebAIAssist\Drivers\Provider;
+use Modules\HexawebAIAssist\Drivers\ProviderError;
 
 /** Use a distinct request format, model, token counts and local credit balance. */
 final class Example implements Provider
@@ -31,7 +32,7 @@ final class Example implements Provider
     /** Decode a response unique to this implementation. */
     public function answer(array $data): array
     {
-        return [$data['answer'], $data['read'], $data['written']];
+        return [$data['answer'] ?? '', $data['read'] ?? 0, $data['written'] ?? 0];
     }
 
     /** Provide a known amount for settings and conversation displays. */
@@ -44,5 +45,11 @@ final class Example implements Provider
     public function refresh(#[\SensitiveParameter] string $key): bool
     {
         return false;
+    }
+
+    /** Map the Example error fields before applying generic HTTP fallbacks. */
+    public function failure(int $status, #[\SensitiveParameter] array $data, #[\SensitiveParameter] string $key): ProviderError
+    {
+        return ProviderError::from($status, $key, null, $data['problem'] ?? '', $data['description'] ?? '');
     }
 }

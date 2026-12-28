@@ -41,7 +41,7 @@ final class Desk
             $this->boot();
             $this->seed();
             $this->install();
-            foreach ([PanelTest::class, EditorTest::class, AdminTest::class, ProviderTest::class, InsightTest::class, TransferTest::class] as $suite) {
+            foreach ([PanelTest::class, EditorTest::class, FailureTest::class, AdminTest::class, ProviderTest::class, InsightTest::class, TransferTest::class] as $suite) {
                 (new $suite())->run($this);
             }
             echo json_encode($this->counts, JSON_THROW_ON_ERROR).PHP_EOL;
@@ -208,7 +208,8 @@ final class Desk
     {
         app('router')->any('api/v3/{path}', static fn ()=>'fixture')->where('path','.*')->name('hexa-api.call');
         $this->mock = new MockHandler();
-        app()->instance(Client::class, new Client(['handler'=>HandlerStack::create($this->mock)]));
+        // Exercise normal container resolution while every outgoing request stays on the mock stack.
+        app()->singleton(Client::class, fn ()=>new Client(['handler'=>HandlerStack::create($this->mock)]));
         foreach (['masterinbox','hexacoreapi','hexawebaiassist','hexawebclaudeassist','hexawebgptassist'] as $alias) {
             DB::table('modules')->insert(compact('alias') + ['active'=>1]);
         }

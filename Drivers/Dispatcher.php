@@ -4,6 +4,9 @@ namespace Modules\HexawebAIAssist\Drivers;
 
 use Modules\HexaCore\Core\Core;
 use App\Option;
+use GuzzleHttp\Promise\PromiseInterface;
+use Modules\HexaCore\Core\Connection\Failure;
+use Modules\HexaCore\Core\Connection\Result;
 use Modules\HexaCore\Core\Contracts\AiModel;
 use Modules\HexawebAIAssist\Logs\Pricing;
 use Modules\HexawebAIAssist\Settings\Features;
@@ -13,6 +16,9 @@ final class Dispatcher implements AiModel
 {
     private ?array $receipt = null;
 
+    /** Share only transport discovery across requests, keeping each error on its own receipt. */
+    public function __construct(private FailureObserver $observer) {}
+
     /** Collect metadata only for an editor call, clearing it even on an exception. */
     public function complete(string $id, string $model, #[\SensitiveParameter] string $prompt): array
     {
@@ -21,7 +27,7 @@ final class Dispatcher implements AiModel
             $text = Core::ask(Features::ID, $prompt, $id.'/'.$model);
             return ['success'=>true, 'text'=>$text] + $this->receipt;
         } catch (\RuntimeException | \LogicException) {
-            return ['success'=>false, 'error'=>'AI request failed.'] + $this->receipt;
+            return ['success'=>false] + $this->receipt + ['error'=>ProviderError::UNKNOWN];
         } finally {
             $this->receipt = null;
         }
@@ -46,17 +52,22 @@ final class Dispatcher implements AiModel
         $limit = (int) Option::get($id.'_assist.max_tokens', 0) ?: 1024;
         $body = $adapter->payload($model, $prompt, $system, $limit);
         if ($this->receipt !== null) {
-            $this->receipt = ['api_url'=>$driver::ENDPOINT, 'request_json'=>json_encode($body, JSON_PRETTY_PRINT)];
+            $request = json_encode($body, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $this->receipt = ['api_url'=>$driver::ENDPOINT,
+                'request_json'=>ProviderError::sensitive($request, $key) ? '' : $request];
         }
-        $result = Core::network()->request(Features::ID, $id, 'POST', $driver::ENDPOINT,
-            $adapter->headers($key), $body, timeout: 30);
+        $result = $this->send($adapter, $key, $body);
         $raw = (string) $result->response->getBody();
-        if (str_contains($raw, $key)) {
+        $data = json_decode($raw, true, 64);
+        $data = is_array($data) ? $data : [];
+        [$text, $input, $output] = $adapter->answer($data);
+        if (!is_string($text) || trim($text) === '' || ProviderError::sensitive($raw, $key)
+            || ProviderError::sensitive($text, $key)) {
+            if ($this->receipt !== null) {
+                $reason = $adapter->failure($result->status, $data, $key);
+                $this->recordFailure($reason, $result->milliseconds);
+            }
             throw new \RuntimeException('Invalid response.');
-        }
-        [$text, $input, $output] = $adapter->answer(json_decode($raw, true, 512, JSON_THROW_ON_ERROR));
-        if (!is_string($text) || trim($text) === '') {
-            throw new \RuntimeException('Empty response.');
         }
         if ($this->receipt !== null) {
             $this->receipt += ['duration_ms'=>$result->milliseconds, 'raw'=>$raw,
@@ -64,5 +75,27 @@ final class Dispatcher implements AiModel
                 'cost_usd'=>Pricing::cost($model, (int) $input, (int) $output, $driver::RATES)];
         }
         return trim($text);
+    }
+
+    /** Preserve Core policy and its one POST while collecting safe details only for editor calls. */
+    private function send(Provider $driver, #[\SensitiveParameter] string $key, #[\SensitiveParameter] array $body): Result
+    {
+        $network = Core::network();
+        $send = static fn () => $network->request(Features::ID, $driver::ID, 'POST', $driver::ENDPOINT,
+            $driver->headers($key), $body, timeout: 30);
+        if ($this->receipt === null) {
+            return $send();
+        }
+        return $this->observer->during($driver::ENDPOINT, $send,
+            function (Failure $failure, ?PromiseInterface $pending) use ($driver, $key) {
+                $reason = FailureObserver::describe($driver, $failure->status, $pending, $key);
+                $this->recordFailure($reason, $failure->milliseconds);
+            });
+    }
+
+    /** Only the fixed hint is returned by Reply. History stores the separate diagnostic. */
+    private function recordFailure(ProviderError $reason, int $milliseconds): void
+    {
+        $this->receipt += ['error'=>$reason->staff, 'diagnostic'=>$reason->detail, 'duration_ms'=>$milliseconds];
     }
 }

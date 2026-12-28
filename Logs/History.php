@@ -29,7 +29,7 @@ final class History
                 'request_json'    => $result['request_json'] ?? '',
                 'response_json'   => $result['raw'] ?? '',
                 'status'          => $result['success'] ? 'success' : 'error',
-                'error_message'   => $result['success'] ? null : ($result['error'] ?? ''),
+                'error_message'   => $result['success'] ? null : ($result['diagnostic'] ?? $result['error'] ?? ''),
                 'duration_ms'     => $result['duration_ms'] ?? 0,
                 'input_tokens'    => $result['input_tokens'] ?? 0,
                 'output_tokens'   => $result['output_tokens'] ?? 0,

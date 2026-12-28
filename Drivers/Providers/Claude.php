@@ -4,6 +4,7 @@ namespace Modules\HexawebAIAssist\Drivers\Providers;
 
 use App\Option;
 use Modules\HexawebAIAssist\Drivers\Provider;
+use Modules\HexawebAIAssist\Drivers\ProviderError;
 
 /** Adapt Claude messages and usage to the shared model service. */
 final class Claude implements Provider
@@ -74,5 +75,22 @@ final class Claude implements Provider
     public function answer(array $data): array
     {
         return [$data['content'][0]['text'] ?? '', $data['usage']['input_tokens'] ?? 0, $data['usage']['output_tokens'] ?? 0];
+    }
+
+    /** Map the Claude error fields before applying generic HTTP fallbacks. */
+    public function failure(int $status, #[\SensitiveParameter] array $data, #[\SensitiveParameter] string $key): ProviderError
+    {
+        $error = is_array($data['error'] ?? null) ? $data['error'] : [];
+        $type = $error['type'] ?? null;
+        $message = $error['message'] ?? null;
+        $hint = match (true) {
+            $type === 'billing_error' || (is_string($message) && preg_match('/credit balance is too low|insufficient credits|out of credits/i', $message)) => ProviderError::CREDITS,
+            $type === 'authentication_error' => ProviderError::KEY,
+            $type === 'rate_limit_error' => ProviderError::RATE,
+            $type === 'overloaded_error' => ProviderError::UNREACHABLE,
+            $type === 'timeout_error' => ProviderError::TIMEOUT,
+            default => null,
+        };
+        return ProviderError::from($status, $key, $hint, $type, $message);
     }
 }

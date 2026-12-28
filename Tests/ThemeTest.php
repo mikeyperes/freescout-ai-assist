@@ -50,6 +50,7 @@ final class ThemeTest
                     $desk->check('browser',$width.' '.$name.' '.($reason[1] ?? ''),str_contains($dom,'data-'.$name.'="ok"'));
                 }
             }
+            $desk->check('browser',$width.' staff failure hint and untouched draft',str_contains($dom,'data-hint="ok"'));
             $desk->check('browser',$width.' controls and three offline POST requests '.($reason[1] ?? ''),str_contains($dom,'data-actions="ok"'));
         }
     }

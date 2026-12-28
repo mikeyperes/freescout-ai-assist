@@ -52,6 +52,17 @@ jQuery(function () {
         });
         if (jQuery('.hbt-polish-output').val() !== 'Example reply') throw Error('result');
         document.body.dataset.actions = 'ok';
+        // An error should appear in the panel without replacing the draft.
+        const hint = 'The AI account is out of credits. Contact an administrator.';
+        const originalDraft = jQuery('#body').val();
+        jQuery.ajax = options => options.success({status:'error', msg:hint});
+        jQuery('[data-action="compose"]').trigger('click');
+        jQuery('.hbt-compose-btn').trigger('click');
+        const log = jQuery('.hbt-request-log');
+        if (!log.is(':visible') || !log.text().includes(hint) || jQuery('#body').val() !== originalDraft) {
+            throw Error('staff hint');
+        }
+        document.body.dataset.hint = 'ok';
     } catch (error) {
         document.body.dataset.error = error.message;
     }
