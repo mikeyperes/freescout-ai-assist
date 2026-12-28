@@ -1,6 +1,8 @@
 <?php
 
 Route::group(['middleware' => ['web', 'auth']], function () {
+    Route::post('/hexaweb/ai/preview-prompt',   'Modules\HexawebAIAssist\Http\Controllers\AIAssistController@previewPrompt')
+        ->name('hexaweb.ai.preview');
     Route::post('/hexaweb/ai/compose',          'Modules\HexawebAIAssist\Http\Controllers\AIAssistController@compose')
         ->name('hexaweb.ai.compose');
     Route::post('/hexaweb/ai/template',         'Modules\HexawebAIAssist\Http\Controllers\AIAssistController@template')
@@ -17,4 +19,8 @@ Route::group(['middleware' => ['web', 'auth']], function () {
         ->name('hexaweb.ai.logs');
     Route::post('/hexaweb/ai/logs/clear',       'Modules\HexawebAIAssist\Http\Controllers\AIAssistController@logsClear')
         ->name('hexaweb.ai.logs.clear');
+    Route::get('/hexaweb/ai/settings',          'Modules\HexawebAIAssist\Http\Controllers\AIAssistController@settings')
+        ->name('hexaweb.ai.settings');
+    Route::post('/hexaweb/ai/settings',         'Modules\HexawebAIAssist\Http\Controllers\AIAssistController@settingsSave')
+        ->name('hexaweb.ai.settings.save');
 });

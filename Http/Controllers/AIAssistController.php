@@ -7,6 +7,41 @@ use Illuminate\Routing\Controller;
 
 class AIAssistController extends Controller
 {
+    // ─── AI Assist Settings ──────────────────────────────────────────
+
+    public function settings()
+    {
+        $user = auth()->user();
+        if (!$user || !$user->isAdmin()) {
+            abort(403);
+        }
+
+        $claudeKeySet = (bool)\Option::get('claude_assist.api_key_encrypted', '');
+        $gptKeySet    = (bool)\Option::get('gpt_assist.api_key_encrypted', '');
+
+        return view('hexawebaiassist::settings', [
+            'format_instructions' => \Option::get('ai_assist.format_instructions', ''),
+            'default_provider'    => \Option::get('ai_assist.default_provider', 'claude'),
+            'claude_key_set'      => $claudeKeySet,
+            'gpt_key_set'         => $gptKeySet,
+        ]);
+    }
+
+    public function settingsSave(Request $request)
+    {
+        $user = auth()->user();
+        if (!$user || !$user->isAdmin()) {
+            abort(403);
+        }
+
+        \Option::set('ai_assist.format_instructions', $request->input('format_instructions', ''));
+        $provider = in_array($request->input('default_provider'), ['claude', 'gpt'])
+            ? $request->input('default_provider') : 'claude';
+        \Option::set('ai_assist.default_provider', $provider);
+        \Session::flash('flash_success_floating', 'AI Assist settings saved.');
+        return redirect()->route('hexaweb.ai.settings');
+    }
+
     // ─── Templates Manager ──────────────────────────────────────────
 
     public function templates()
@@ -32,10 +67,13 @@ class AIAssistController extends Controller
             abort(403);
         }
 
-        $name   = trim($request->input('name', ''));
-        $prompt = trim($request->input('prompt', ''));
-        $desc   = trim($request->input('description', ''));
-        $id     = (int)$request->input('id', 0);
+        $name            = trim($request->input('name') ?? '');
+        $prompt          = trim($request->input('prompt') ?? '');
+        $desc            = trim($request->input('description') ?? '');
+        $instructions    = trim($request->input('instructions') ?? '');
+        $subjectTemplate = trim($request->input('subject_template') ?? '');
+        $scope           = in_array($request->input('scope'), ['all', 'admin']) ? $request->input('scope') : 'all';
+        $id              = (int)$request->input('id', 0);
 
         if (!$name || !$prompt) {
             \Session::flash('flash_error_floating', 'Name and prompt are required.');
@@ -43,20 +81,29 @@ class AIAssistController extends Controller
         }
 
         $data = [
-            'name'        => $name,
-            'description' => $desc ?: null,
-            'prompt'      => $prompt,
-            'provider'    => 'any',
-            'updated_at'  => now(),
+            'name'             => $name,
+            'description'      => $desc ?: null,
+            'prompt'           => $prompt,
+            'instructions'     => $instructions ?: null,
+            'subject_template' => $subjectTemplate ?: null,
+            'provider'         => 'any',
+            'scope'            => $scope,
+            'updated_at'       => now(),
         ];
 
         if ($id) {
             $tpl = \DB::table('ai_assist_templates')->where('id', $id)->first();
             if (!$tpl || $tpl->is_builtin) {
+                if ($request->ajax()) {
+                    return response()->json(['status' => 'error', 'msg' => 'Cannot edit built-in templates.']);
+                }
                 \Session::flash('flash_error_floating', 'Cannot edit built-in templates.');
                 return redirect()->route('hexaweb.ai.templates');
             }
             \DB::table('ai_assist_templates')->where('id', $id)->update($data);
+            if ($request->ajax()) {
+                return response()->json(['status' => 'success']);
+            }
             \Session::flash('flash_success_floating', 'Template updated.');
         } else {
             $data['is_builtin'] = 0;
@@ -64,6 +111,9 @@ class AIAssistController extends Controller
             $data['created_by'] = $user->id;
             $data['created_at'] = now();
             \DB::table('ai_assist_templates')->insert($data);
+            if ($request->ajax()) {
+                return response()->json(['status' => 'success']);
+            }
             \Session::flash('flash_success_floating', 'Template created.');
         }
 
@@ -144,21 +194,30 @@ class AIAssistController extends Controller
             return response()->json(['status' => 'error', 'msg' => 'API key not configured. Go to ' . ucfirst($provider) . ' settings.']);
         }
 
-        $fullPrompt = trim($prompt ?? '');
-        if ($request->input('include_context', 0) && $request->input('conversation_id')) {
+        $sections    = [];
+        $sections[]  = "=== TASK ===\nWrite a customer support email reply.\n" . trim($prompt ?? '');
+        $bodyContent = trim(strip_tags((string) $request->input('email_body', '')));
+        if ($bodyContent) {
+            $sections[] = "=== CURRENT EMAIL DRAFT ===\n" . $bodyContent;
+        }
+        $contextMode = $request->input('context_mode', 'off');
+        if ($contextMode === 'threads' && $request->input('conversation_id')) {
             $ctx = $this->buildContext((int)$request->input('conversation_id'));
-            if ($ctx) {
-                $fullPrompt = $ctx . "\nInstructions: " . $prompt;
-            }
+            if ($ctx) $sections[] = "=== CONVERSATION CONTEXT ===\n" . $ctx;
+        } elseif ($contextMode === 'body_only' && $bodyContent) {
+            // body already included above
         }
+        $fullPrompt = $this->appendFormatInstructions(implode("\n\n", $sections));
 
-        $result = $this->callAI($provider, $fullPrompt, $model, $apiKey, $maxTokens, $systemPrompt);
+        $result  = $this->callAI($provider, $fullPrompt, $model, $apiKey, $maxTokens, $systemPrompt);
+        $parsed  = $this->parseStructuredResponse($result['text'] ?? '');
         $this->writeLog($provider, 'compose', $model, $request, $result);
+        $meta    = $this->buildResponseMeta($result);
 
-        if ($result['success']) {
-            return response()->json(['status' => 'success', 'text' => $result['text'], '_raw' => $result['raw'], '_cost' => $result['cost_usd'], '_tokens' => ['in' => $result['input_tokens'], 'out' => $result['output_tokens']]]);
+        if (!empty($result['success'])) {
+            return response()->json(array_merge(['status' => 'success', 'text' => $parsed['email'], '_email' => $parsed['email'], '_commentary' => $parsed['commentary'], '_subject' => $parsed['subject'], '_to' => $parsed['to']], $meta));
         }
-        return response()->json(['status' => 'error', 'msg' => $result['error'], '_raw' => $result['raw'], '_cost' => $result['cost_usd'], '_tokens' => ['in' => $result['input_tokens'], 'out' => $result['output_tokens']]]);
+        return response()->json(array_merge(['status' => 'error', 'msg' => $result['error'] ?? 'AI request failed.'], $meta));
     }
 
     public function template(Request $request)
@@ -176,26 +235,38 @@ class AIAssistController extends Controller
             return response()->json(['status' => 'error', 'msg' => 'API key not configured for ' . ucfirst($provider) . '.']);
         }
 
-        $prompt = $tpl->prompt ?? '';
-        $extra  = trim($request->input('extra') ?? '');
-        if ($extra) {
-            $prompt .= "\n\nAdditional instructions: " . $extra;
-        }
+        $sections        = [];
+        $tplInstructions = trim($tpl->instructions ?? '');
+        $extra           = trim($request->input('extra') ?? '');
 
-        if ($request->input('include_context', 0) && $request->input('conversation_id')) {
+        $subjectTemplate = trim($tpl->subject_template ?? '');
+
+        $sections[] = "=== TASK ===\nWrite a customer support email reply." . ($tpl->prompt ? "\n" . $tpl->prompt : '');
+        if ($tplInstructions)  $sections[] = "=== TEMPLATE BASELINE INSTRUCTIONS (lower precedence) ===\n" . $tplInstructions;
+        if ($extra)            $sections[] = "=== EMAIL-SPECIFIC OVERRIDE (higher precedence) ===\n" . $extra;
+
+        $bodyContent = trim(strip_tags((string) $request->input('email_body', '')));
+        if ($bodyContent) $sections[] = "=== CURRENT EMAIL DRAFT ===\n" . $bodyContent;
+
+        if ($subjectTemplate) $sections[] = "=== SUBJECT TEMPLATE ===\nResolve all {shortcodes} in this subject using context: " . $subjectTemplate;
+
+        $contextMode = $request->input('context_mode', 'off');
+        if ($contextMode === 'threads' && $request->input('conversation_id')) {
             $ctx = $this->buildContext((int)$request->input('conversation_id'));
-            if ($ctx) {
-                $prompt = $ctx . "\n" . $prompt;
-            }
+            if ($ctx) $sections[] = "=== CONVERSATION CONTEXT ===\n" . $ctx;
         }
 
-        $result = $this->callAI($provider, $prompt, $model, $apiKey, $maxTokens, $systemPrompt);
+        $prompt = $this->appendFormatInstructions(implode("\n\n", $sections));
+
+        $result  = $this->callAI($provider, $prompt, $model, $apiKey, $maxTokens, $systemPrompt);
+        $parsed  = $this->parseStructuredResponse($result['text'] ?? '');
         $this->writeLog($provider, 'template', $model, $request, $result);
+        $meta    = $this->buildResponseMeta($result);
 
-        if ($result['success']) {
-            return response()->json(['status' => 'success', 'text' => $result['text'], '_raw' => $result['raw'], '_cost' => $result['cost_usd'], '_tokens' => ['in' => $result['input_tokens'], 'out' => $result['output_tokens']]]);
+        if (!empty($result['success'])) {
+            return response()->json(array_merge(['status' => 'success', 'text' => $parsed['email'], '_email' => $parsed['email'], '_commentary' => $parsed['commentary'], '_subject' => $parsed['subject'], '_to' => $parsed['to']], $meta));
         }
-        return response()->json(['status' => 'error', 'msg' => $result['error'], '_raw' => $result['raw'], '_cost' => $result['cost_usd'], '_tokens' => ['in' => $result['input_tokens'], 'out' => $result['output_tokens']]]);
+        return response()->json(array_merge(['status' => 'error', 'msg' => $result['error'] ?? 'AI request failed.'], $meta));
     }
 
     public function polish(Request $request)
@@ -217,13 +288,141 @@ class AIAssistController extends Controller
                 . "Return only the improved text — no commentary, no explanation, no quotes:\n\n"
                 . $text;
 
-        $result = $this->callAI($provider, $prompt, $model, $apiKey, $maxTokens, $systemPrompt);
+        $result  = $this->callAI($provider, $prompt, $model, $apiKey, $maxTokens, $systemPrompt);
+        $parsed  = $this->parseStructuredResponse($result['text'] ?? '');
         $this->writeLog($provider, 'polish', $model, $request, $result);
+        $meta    = $this->buildResponseMeta($result);
 
-        if ($result['success']) {
-            return response()->json(['status' => 'success', 'text' => $result['text'], '_raw' => $result['raw'], '_cost' => $result['cost_usd'], '_tokens' => ['in' => $result['input_tokens'], 'out' => $result['output_tokens']]]);
+        if (!empty($result['success'])) {
+            return response()->json(array_merge(['status' => 'success', 'text' => $parsed['email'], '_email' => $parsed['email'], '_commentary' => $parsed['commentary']], $meta));
         }
-        return response()->json(['status' => 'error', 'msg' => $result['error'], '_raw' => $result['raw'], '_cost' => $result['cost_usd'], '_tokens' => ['in' => $result['input_tokens'], 'out' => $result['output_tokens']]]);
+        return response()->json(array_merge(['status' => 'error', 'msg' => $result['error'] ?? 'AI request failed.'], $meta));
+    }
+
+    public function previewPrompt(Request $request)
+    {
+        $action = $request->input('action', 'compose');
+        $prompt = '';
+
+        if ($action === 'template') {
+            $templateId = (int)$request->input('template_id', 0);
+            $tpl = \DB::table('ai_assist_templates')->where('id', $templateId)->first();
+            if (!$tpl) {
+                return response()->json(['status' => 'error', 'msg' => 'Template not found.']);
+            }
+            $sections        = [];
+            $tplInstructions = trim($tpl->instructions ?? '');
+            $extra           = trim($request->input('extra') ?? '');
+            if ($tpl->prompt)     $sections[] = "=== TEMPLATE TASK ===\n" . $tpl->prompt;
+            if ($tplInstructions) $sections[] = "=== TEMPLATE BASELINE INSTRUCTIONS (lower precedence) ===\n" . $tplInstructions;
+            if ($extra)           $sections[] = "=== EMAIL-SPECIFIC INSTRUCTIONS — OVERRIDE (higher precedence) ===\n" . $extra;
+            $prompt = implode("\n\n", $sections);
+        } else {
+            $prompt = trim($request->input('prompt', ''));
+            if (!$prompt) {
+                return response()->json(['status' => 'error', 'msg' => 'No instructions entered yet.']);
+            }
+        }
+
+        $hasContext  = false;
+        $contextMode = $request->input('context_mode', 'off');
+        if ($contextMode === 'threads' && $request->input('conversation_id')) {
+            $ctx = $this->buildContext((int)$request->input('conversation_id'));
+            if ($ctx) {
+                $hasContext = true;
+                $prompt = $prompt . "\n\n" . $ctx;
+            }
+        } elseif ($contextMode === 'body_only') {
+            $bodyContent = trim(strip_tags((string) $request->input('email_body', '')));
+            if ($bodyContent) {
+                $hasContext = true;
+                $draftCtx   = "--- Current email draft ---\n" . $bodyContent . "\n--- End draft ---\n\n";
+                if ($action === 'compose') {
+                    $prompt = $draftCtx . "Instructions: " . $prompt;
+                } else {
+                    $prompt = $draftCtx . $prompt;
+                }
+            }
+        }
+
+        $formatInstructions = trim(\Option::get('ai_assist.format_instructions', '') ?? '');
+        $prompt = $this->appendFormatInstructions($prompt);
+
+        return response()->json([
+            'status'                   => 'success',
+            'prompt'                   => $prompt,
+            'has_context'              => $hasContext,
+            'has_format_instructions'  => !empty($formatInstructions),
+        ]);
+    }
+
+    // ─── Structured output helpers ───────────────────────────────────
+
+    private const RESPONSE_FORMAT = <<<'EOT'
+Return your response using the following XML tags:
+
+<email>Your complete email reply.</email>
+
+<subject>Resolved subject line — only include if a SUBJECT TEMPLATE section was provided. Replace all {shortcodes} with real values inferred from the conversation context or customer data.</subject>
+
+<to>Recipient email address — only include if you can confidently identify one from the conversation context or customer data. Must be a valid email address.</to>
+
+<commentary>Optional. Brief reasoning or notes. Place before <email> if used.</commentary>
+EOT;
+
+    private function appendFormatInstructions(string $prompt): string
+    {
+        $sections = [$prompt];
+        $rules = trim(\Option::get('ai_assist.format_instructions', '') ?? '');
+        if ($rules) {
+            $sections[] = "=== FORMAT RULES ===\n" . $rules;
+        }
+        $sections[] = "=== RESPONSE FORMAT ===\n" . self::RESPONSE_FORMAT;
+        return implode("\n\n", $sections);
+    }
+
+    private function parseStructuredResponse(string $text): array
+    {
+        $email      = $text;
+        $commentary = '';
+        $subject    = '';
+        $to         = '';
+
+        if (preg_match('/<email>([\s\S]*?)<\/email>/i', $text, $m)) {
+            $email = trim($m[1]);
+        } elseif (preg_match('/<email>([\s\S]+)/i', $text, $m)) {
+            $email = trim(preg_replace('/<\/email>.*/i', '', $m[1]));
+        }
+
+        if (preg_match('/<commentary>([\s\S]*?)<\/commentary>/i', $text, $m)) {
+            $commentary = trim($m[1]);
+        }
+
+        if (preg_match('/<subject>([\s\S]*?)<\/subject>/i', $text, $m)) {
+            $subject = trim($m[1]);
+        }
+
+        if (preg_match('/<to>([\s\S]*?)<\/to>/i', $text, $m)) {
+            $candidate = trim($m[1]);
+            // Only keep if it looks like a valid email address
+            if (filter_var($candidate, FILTER_VALIDATE_EMAIL)) {
+                $to = $candidate;
+            }
+        }
+
+        return ['email' => $email, 'commentary' => $commentary, 'subject' => $subject, 'to' => $to];
+    }
+
+    private function buildResponseMeta(array $result): array
+    {
+        return [
+            '_raw' => $result['raw'] ?? '',
+            '_cost' => (float)($result['cost_usd'] ?? 0),
+            '_tokens' => [
+                'in' => (int)($result['input_tokens'] ?? 0),
+                'out' => (int)($result['output_tokens'] ?? 0),
+            ],
+        ];
     }
 
     // ─── Helpers ────────────────────────────────────────────────────
@@ -320,7 +519,7 @@ class AIAssistController extends Controller
         $duration = (int)((microtime(true) - $start) * 1000);
 
         if ($raw === false) {
-            return ['success' => false, 'error' => 'Failed to connect to Anthropic API (file_get_contents returned false).', 'raw' => '', 'api_url' => $apiUrl, 'request_json' => $payloadJson, 'duration_ms' => $duration];
+            return ['success' => false, 'error' => 'Failed to connect to Anthropic API (file_get_contents returned false).', 'raw' => '', 'api_url' => $apiUrl, 'request_json' => $payloadJson, 'duration_ms' => $duration, 'input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => 0];
         }
 
         $data        = json_decode($raw, true);
@@ -363,7 +562,7 @@ class AIAssistController extends Controller
         $duration = (int)((microtime(true) - $start) * 1000);
 
         if ($raw === false) {
-            return ['success' => false, 'error' => 'Failed to connect to OpenAI API (file_get_contents returned false).', 'raw' => '', 'api_url' => $apiUrl, 'request_json' => $payloadJson, 'duration_ms' => $duration];
+            return ['success' => false, 'error' => 'Failed to connect to OpenAI API (file_get_contents returned false).', 'raw' => '', 'api_url' => $apiUrl, 'request_json' => $payloadJson, 'duration_ms' => $duration, 'input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => 0];
         }
 
         $data      = json_decode($raw, true);
@@ -386,7 +585,7 @@ class AIAssistController extends Controller
                 ->where('conversation_id', $conversationId)
                 ->whereIn('type', [1, 2])
                 ->orderBy('id', 'desc')
-                ->limit(5)
+                ->limit(10)
                 ->get();
 
             if ($threads->isEmpty()) {
@@ -396,7 +595,7 @@ class AIAssistController extends Controller
             $parts = [];
             foreach ($threads->reverse() as $thread) {
                 $role = $thread->type == 1 ? 'Customer' : 'Agent';
-                $body = substr(trim(strip_tags($thread->body ?? '')), 0, 600);
+                $body = substr(trim(strip_tags($thread->body ?? '')), 0, 2000);
                 if ($body) {
                     $parts[] = $role . ': ' . $body;
                 }
