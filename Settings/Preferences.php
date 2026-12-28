@@ -1,0 +1,59 @@
+<?php
+/** Retain the help desk’s reply format and existing provider preferences. */
+namespace Modules\HexawebAIAssist\Settings;
+
+use Modules\HexaCore\Core\Core;
+use App\Option;
+use Illuminate\Http\Request;
+use Modules\HexawebAIAssist\Drivers\Catalog;
+
+/** Retain the help desk’s reply format and existing provider preferences. */
+final class Preferences
+{
+    /** Return only editable fields and availability flags. */
+    public function form(): array
+    {
+        Core::access()->requireAdmin();
+        $providers = [];
+        foreach (Catalog::all() as $key=>$driver) {
+            $providers[$key] = ['label'=>$driver::LABEL, 'limit'=>Option::get($key.'_assist.max_tokens', 1024),
+                'system'=>Option::get($key.'_assist.system_prompt',''), 'model'=>Catalog::model($key)];
+        }
+        return ['providers'=>$providers, 'available'=>Catalog::available(), 'legacy'=>Features::legacy(),
+            'format_instructions'=>Option::get('ai_assist.format_instructions', ''),
+            'default_provider'=>Option::get('ai_assist.default_provider', array_key_first($providers)),
+            'balances'=>Features::on('balances') ? Balances::cached() : []];
+    }
+
+    /** Validate all settings before applying the first one. */
+    public function save(Request $request): void
+    {
+        Core::access()->requireAdmin();
+        $default = $request->input('default_provider');
+        $format = $request->input('format_instructions') ?? '';
+        abort_unless(is_string($default) && isset(Catalog::all()[$default]) && is_string($format) && strlen($format) <= 65535, 422);
+        $updates = ['ai_assist.default_provider'=>$default, 'ai_assist.format_instructions'=>$format];
+        if (!Features::legacy()) {
+            foreach (Catalog::all() as $id=>$driver) {
+                $system = $request->input($id.'_system') ?? '';
+                $budget = $request->input($id.'_limit');
+                abort_unless(is_string($system) && strlen($system) <= 65535 && filter_var($budget, FILTER_VALIDATE_INT,
+                    ['options'=>['min_range'=>1, 'max_range'=>1000000]]), 422);
+                $updates[$id.'_assist.system_prompt'] = $system;
+                $updates[$id.'_assist.max_tokens'] = (int) $budget;
+            }
+            if (Features::on('balances') && $request->exists('manual_balance')) {
+                $amount = $request->input('manual_balance') ?? '';
+                abort_unless(is_string($amount) && preg_match('/^(?:\d{1,12}(?:\.\d{1,2})?)?$/D', $amount), 422);
+                $updates['claude_assist.manual_balance'] = $amount;
+                $updates['claude_assist.manual_balance_date'] = now()->toDateTimeString();
+            }
+        }
+        \DB::transaction(static function () use ($updates) {
+            foreach ($updates as $key=>$value) {
+                Option::set($key, $value);
+                unset(Option::$cache[$key]);
+            }
+        });
+    }
+}

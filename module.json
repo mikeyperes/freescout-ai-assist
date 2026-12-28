@@ -1,9 +1,17 @@
 {
     "name": "HexawebAIAssist",
     "alias": "hexawebaiassist",
-    "description": "Unified AI reply assistant — compose, templates, and polish via Claude or GPT.",
-    "version": "1.0.0",
-    "active": 1,
+    "description": "Compose, template and polish replies with optional priority and summary columns.",
+    "version": "2.0.0",
+    "requiredAppVersion": "1.8.241",
+    "requiredModules": {
+        "hexacore": "1.0.1"
+    },
+    "author": "Hexa Web Systems",
+    "authorUrl": "https://github.com/mikeyperes/freescout-ai-assist",
+    "active": 0,
     "detached": true,
-    "providers": ["Modules\\HexawebAIAssist\\Providers\\AIAssistServiceProvider"]
+    "providers": [
+        "Modules\\HexawebAIAssist\\Providers\\AIAssistServiceProvider"
+    ]
 }

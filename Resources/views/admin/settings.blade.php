@@ -1,34 +1,39 @@
+{{-- admin settings presentation. --}}
 @extends('layouts.app')
 
 @section('title', 'AI Settings')
 
 @section('content')
-<div class="container" style="max-width:860px;padding:20px;">
+@include('hexawebaiassist::theme')
+<div class="hc-ui container" style="max-width:860px;padding:20px;">
 
     {{-- Shared tab nav --}}
-    <ul class="nav nav-tabs" style="margin-bottom:24px;border-bottom:2px solid #d0bfee;">
+    <ul class="nav nav-tabs" style="margin-bottom:24px;border-bottom:2px solid var(--hc-border);">
         <li class="active">
-            <a href="{{ url('/hexaweb/ai/settings') }}" style="color:#8e59c3;font-weight:700;">
+            <a href="{{ url('/hexaweb/ai/settings') }}" style="color:var(--hc-accent);font-weight:700;">
                 <i class="glyphicon glyphicon-flash" style="margin-right:5px;"></i> AI Settings
             </a>
         </li>
+        @if($legacy)
         <li>
-            <a href="{{ url('/hexaweb/claude-assist/settings') }}" style="color:#9b59b6;">
+            <a href="{{ url('/hexaweb/claude-assist/settings') }}" style="color:var(--hc-accent);">
                 <i class="glyphicon glyphicon-flash" style="margin-right:5px;"></i> Claude
             </a>
         </li>
         <li>
-            <a href="{{ url('/hexaweb/gpt-assist/settings') }}" style="color:#74aa9c;">
+            <a href="{{ url('/hexaweb/gpt-assist/settings') }}" style="color:var(--hc-accent);">
                 <i class="glyphicon glyphicon-comment" style="margin-right:5px;"></i> GPT
             </a>
         </li>
+        @endif
+        <li><a href="{{ url('/app-settings/hexacore?module=hexawebaiassist') }}">Switches, models and keys</a></li>
         <li style="margin-left:auto;">
-            <a href="{{ url('/hexaweb/ai/templates') }}" style="color:#888;">
+            <a href="{{ url('/hexaweb/ai/templates') }}" style="color:var(--hc-muted);">
                 <i class="glyphicon glyphicon-list-alt" style="margin-right:5px;"></i> Templates
             </a>
         </li>
         <li>
-            <a href="{{ url('/hexaweb/ai/logs') }}" style="color:#888;">
+            <a href="{{ url('/hexaweb/ai/logs') }}" style="color:var(--hc-muted);">
                 <i class="glyphicon glyphicon-list" style="margin-right:5px;"></i> Logs
             </a>
         </li>
@@ -47,29 +52,24 @@
                 <strong><i class="glyphicon glyphicon-cog" style="margin-right:6px;"></i> Default AI Provider</strong>
             </div>
             <div class="panel-body">
-                <p style="font-size:13px;color:#555;margin-bottom:14px;">
+                <p style="font-size:13px;color:var(--hc-text);margin-bottom:14px;">
                     Which AI provider is used by default in the reply panel and the quick <strong>Polish</strong> button next to Send Reply.
                     Can be overridden per-request in the reply panel.
                 </p>
                 <div style="display:flex;gap:20px;">
-                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;font-size:14px;">
-                        <input type="radio" name="default_provider" value="claude" {{ $default_provider === 'claude' ? 'checked' : '' }}>
-                        <span style="display:inline-flex;align-items:center;gap:6px;">
-                            <span style="background:#8e59c3;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;">Claude</span>
-                            @if(!$claude_key_set)<span style="font-size:12px;color:#e74c3c;">(no key set)</span>@endif
-                        </span>
+                    @foreach($providers as $id => $provider)
+                    <label>
+                        <input type="radio" name="default_provider" value="{{ $id }}" {{ $default_provider === $id ? 'checked' : '' }}>
+                        {{ $provider['label'] }}
+                        @if(!isset($available[$id])) <small>(unavailable)</small> @endif
                     </label>
-                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;font-size:14px;">
-                        <input type="radio" name="default_provider" value="gpt" {{ $default_provider === 'gpt' ? 'checked' : '' }}>
-                        <span style="display:inline-flex;align-items:center;gap:6px;">
-                            <span style="background:#10a37f;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;">GPT</span>
-                            @if(!$gpt_key_set)<span style="font-size:12px;color:#e74c3c;">(no key set)</span>@endif
-                        </span>
-                    </label>
+                    @endforeach
                 </div>
             </div>
         </div>
-
+        @if(!$legacy)
+            @include('hexawebaiassist::admin.providers')
+        @endif
         {{-- Response Format Instructions --}}
         <div class="panel panel-default">
             <div class="panel-heading">
@@ -77,7 +77,7 @@
             </div>
             <div class="panel-body">
 
-                <p style="font-size:13px;color:#555;margin-bottom:14px;">
+                <p style="font-size:13px;color:var(--hc-text);margin-bottom:14px;">
                     Appended to <strong>every prompt</strong> sent to Claude or GPT. Use this to tell the AI to separate its
                     commentary from the actual email body using XML tags, so each part shows in its own box.
                 </p>
@@ -123,21 +123,21 @@
         </div>
 
     </form>
-
+    @if(!$legacy)
+      @foreach($available as $key => $label)
+        <form method="post" action="{{ url('/hexaweb/ai/test') }}" style="display:inline-block">
+          {{ csrf_field() }}
+          <button type="submit" class="btn btn-default" name="provider" value="{{ $key }}">Test {{ $label }} (one request)</button>
+        </form>
+      @endforeach
+      @if(isset($balances['gpt']))
+        <form method="post" action="{{ url('/hexaweb/ai/balance') }}">
+          {{ csrf_field() }}
+          <button type="submit" class="btn btn-default">Refresh GPT balance</button>
+          <a href="https://platform.openai.com/account/billing/overview">Billing</a>
+          <a href="https://platform.openai.com/account/billing/history">History</a>
+        </form>
+      @endif
+    @endif
 </div>
-
-<script>
-var _hbtDefaultFormat = 'Respond using the following XML format — do not deviate:\n\n<response>\n  <commentary>Your notes, observations, or explanation about your response. Can be empty.</commentary>\n  <email>The email body text only. No subject line. No sign-off unless it is already in the instructions.</email>\n</response>\n\nReturn only the XML block. No text before or after it.';
-
-document.getElementById('hbt-load-default').addEventListener('click', function() {
-    document.getElementById('hbt-format-instructions').value = _hbtDefaultFormat;
-});
-
-var clearBtn = document.getElementById('hbt-clear-instructions');
-if (clearBtn) {
-    clearBtn.addEventListener('click', function() {
-        document.getElementById('hbt-format-instructions').value = '';
-    });
-}
-</script>
 @endsection
