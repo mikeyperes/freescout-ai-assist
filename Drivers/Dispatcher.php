@@ -4,7 +4,6 @@ namespace Modules\HexawebAIAssist\Drivers;
 
 use Modules\HexaCore\Core\Core;
 use App\Option;
-use GuzzleHttp\Promise\PromiseInterface;
 use Modules\HexaCore\Core\Connection\Failure;
 use Modules\HexaCore\Core\Connection\Result;
 use Modules\HexaCore\Core\Contracts\AiModel;
@@ -15,9 +14,6 @@ use Modules\HexawebAIAssist\Settings\Features;
 final class Dispatcher implements AiModel
 {
     private ?array $receipt = null;
-
-    /** Share only transport discovery across requests, keeping each error on its own receipt. */
-    public function __construct(private FailureObserver $observer) {}
 
     /** Collect metadata only for an editor call, clearing it even on an exception. */
     public function complete(string $id, string $model, #[\SensitiveParameter] string $prompt): array
@@ -80,17 +76,16 @@ final class Dispatcher implements AiModel
     /** Preserve Core policy and its one POST while collecting safe details only for editor calls. */
     private function send(Provider $driver, #[\SensitiveParameter] string $key, #[\SensitiveParameter] array $body): Result
     {
-        $network = Core::network();
-        $send = static fn () => $network->request(Features::ID, $driver::ID, 'POST', $driver::ENDPOINT,
-            $driver->headers($key), $body, timeout: 30);
-        if ($this->receipt === null) {
-            return $send();
-        }
-        return $this->observer->during($driver::ENDPOINT, $send,
-            function (Failure $failure, ?PromiseInterface $pending) use ($driver, $key) {
-                $reason = FailureObserver::describe($driver, $failure->status, $pending, $key);
+        try {
+            return Core::network()->request(Features::ID, $driver::ID, 'POST', $driver::ENDPOINT,
+                $driver->headers($key), $body, timeout: 30);
+        } catch (Failure $failure) {
+            if ($this->receipt !== null) {
+                $reason = ProviderError::fromFailure($failure, $driver, $key);
                 $this->recordFailure($reason, $failure->milliseconds);
-            });
+            }
+            throw $failure;
+        }
     }
 
     /** Only the fixed hint is returned by Reply. History stores the separate diagnostic. */

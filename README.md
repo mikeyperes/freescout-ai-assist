@@ -4,9 +4,9 @@ AI Assist drafts replies, applies templates and polishes grammar in the FreeScou
 
 ## Identity
 
-- FreeScout module version 2.0.2 in `Modules/HexawebAIAssist`
+- FreeScout module version 2.0.3 in `Modules/HexawebAIAssist`
 - Alias `hexawebaiassist`, provider `Modules\HexawebAIAssist\Providers\AIAssistServiceProvider`
-- FreeScout 1.8.241 or later, Hexa Core 1.0.1 or later. Master Inbox with its columns, badge and row action interfaces is optional. The two legacy provider modules are required only while they own the credentials.
+- FreeScout 1.8.241 or later, Hexa Core 1.1.2 or later. Master Inbox with its columns, badge and row action interfaces is optional. The two legacy provider modules are required only while they own the credentials.
 
 ## Required packages and tools
 
@@ -84,7 +84,7 @@ Use `/app-settings/hexacore?module=hexawebaiassist`. Core stores the module swit
 
 ### Failure details
 
-Core deliberately reduces network failures to status and elapsed time. `Drivers/FailureObserver.php` uses a temporary Guzzle tap around the editor POST to the selected model endpoint. It reads only the settled failed response, up to 64 KiB, and detaches in a finally block. It never sends another request. A missing or unrecognized error envelope falls back to the status. A network failure without a response records a transport error. `Drivers/ProviderError.php` removes echoed credentials and authorization headers before limiting the text. Core's own activity log retains its existing policy.
+AI Assist reads refusals only from the failure returned by Hexa Core 1.1.2. `transportReason()` distinguishes timeouts from unreachable endpoints. For HTTP refusals, `contentType()` selects JSON, including structured JSON media types and responses without a declared type. Core masks reflected request data and bounds `body()` to 65,536 bytes. Malformed or truncated JSON falls back to HTTP status. The selected provider maps the error fields. `Drivers/ProviderError.php` independently removes credentials and authorization headers before limiting the diagnostic. The raw refusal never enters the log or the staff response. No additional request is made.
 
 ## Code layout
 

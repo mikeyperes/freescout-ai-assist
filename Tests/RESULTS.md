@@ -1,6 +1,6 @@
-# AI Assist 2.0.2 verification
+# AI Assist 2.0.3 verification
 
-2026-12-28, PHP 8.2, Core 1.1.1. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
+2026-12-28, PHP 8.2, Core 1.1.2. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
 
 ```text
 PASS [simulated] isolation memory database, no mail, queue or notifications
@@ -89,6 +89,11 @@ PASS [simulated] errors claude cURL error 28: Operation timed out
 PASS [simulated] errors claude malformed body
 PASS [simulated] errors claude redacted before logging
 PASS [simulated] errors claude bounded UTF-8 reason
+PASS [simulated] errors claude Application/JSON; charset=UTF-8
+PASS [simulated] errors claude application/problem+json
+PASS [simulated] errors claude non-JSON media type
+PASS [simulated] errors claude truncated JSON
+PASS [simulated] errors claude second credential filter
 PASS [simulated] errors gpt 429 insufficient_quota
 PASS [simulated] errors gpt 401 invalid_request_error
 PASS [simulated] errors gpt 429 requests
@@ -100,6 +105,11 @@ PASS [simulated] errors gpt cURL error 28: Operation timed out
 PASS [simulated] errors gpt malformed body
 PASS [simulated] errors gpt redacted before logging
 PASS [simulated] errors gpt bounded UTF-8 reason
+PASS [simulated] errors gpt Application/JSON; charset=UTF-8
+PASS [simulated] errors gpt application/problem+json
+PASS [simulated] errors gpt non-JSON media type
+PASS [simulated] errors gpt truncated JSON
+PASS [simulated] errors gpt second credential filter
 PASS [real FreeScout] errors admin sees safe details for both drivers
 PASS [simulated] errors logging disabled still gives a hint
 PASS [simulated] errors next response has no stale diagnostic
@@ -190,7 +200,7 @@ PASS [simulated] providers gpt integrated
 PASS [simulated] installation no legacy fallback on a fresh desk
 PASS [simulated] installation off blocks editor
 PASS [simulated] installation off blocks settings change
-{"isolation":1,"installation":4,"panel":10,"browser":26,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"errors":25,"settings":10,"templates":11,"third":12,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
-{"simulated":137,"real FreeScout":50}
-TOTAL 187 passed
+{"isolation":1,"installation":4,"panel":10,"browser":26,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"errors":35,"settings":10,"templates":11,"third":12,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
+{"simulated":147,"real FreeScout":50}
+TOTAL 197 passed
 ```

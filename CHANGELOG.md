@@ -1,3 +1,9 @@
+## 2.0.3 - 2026-12-28
+- Added: Tests for response media types, truncated JSON and the local credential filter.
+- Changed: Require Hexa Core 1.1.2 and use its failure details for HTTP and transport errors.
+- Fixed: Preserve staff hints and redacted administrator diagnostics without observing unrelated HTTP clients.
+- Removed: The application-wide client hook and temporary transport middleware.
+
 ## 2.0.2 - 2026-12-28
 - Added: Bounded provider diagnostics for administrators and plain-language failure hints for staff.
 - Changed: Each provider interprets its own error format. Core still owns the single HTTPS attempt.

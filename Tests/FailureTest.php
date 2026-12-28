@@ -6,6 +6,7 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
+use Modules\HexawebAIAssist\Drivers\Catalog;
 use Modules\HexawebAIAssist\Drivers\Credentials;
 use Modules\HexawebAIAssist\Drivers\ProviderError;
 
@@ -41,6 +42,7 @@ final class FailureTest
             }
             $this->network($desk,$id);
             $this->redaction($desk,$id);
+            $this->coreRefusal($desk,$id);
         }
         $admin = $desk->visit('/hexaweb/ai/logs')->getContent();
         $desk->check('errors','admin sees safe details for both drivers',str_contains($admin,'You have no credits remaining.')
@@ -84,6 +86,30 @@ final class FailureTest
         $record = $this->submit($desk,$id,new Response(400,[],json_encode($payload,JSON_UNESCAPED_UNICODE)),ProviderError::UNKNOWN);
         $desk->check('errors',$id.' bounded UTF-8 reason',mb_check_encoding($record,'UTF-8')
             && mb_strlen($record)<500 && str_contains($record,'message=é'));
+    }
+
+    /** Verify Core media types and bounds, then exercise the driver's independent credential filter. */
+    private function coreRefusal(Desk $desk, string $id): void
+    {
+        $payload = ['error'=>['type'=>'authentication_error', 'message'=>'Credential refused.']];
+        foreach (['Application/JSON; charset=UTF-8','application/problem+json'] as $type) {
+            $mock = new Response(400, ['Content-Type'=>$type], json_encode($payload));
+            $record = $this->submit($desk, $id, $mock, ProviderError::KEY);
+            $desk->check('errors', $id.' '.$type, $record==='HTTP 400 | type=authentication_error | message=Credential refused.');
+        }
+        $wrong = new Response(400, ['Content-Type'=>'text/html'], json_encode($payload));
+        $truncated = new Response(400, ['Content-Type'=>'application/json'],
+            json_encode(['error'=>['type'=>'authentication_error','message'=>str_repeat('x',70000)]]));
+        foreach (['non-JSON media type'=>$wrong,'truncated JSON'=>$truncated] as $case=>$mock) {
+            $record = $this->submit($desk, $id, $mock, ProviderError::UNKNOWN);
+            $desk->check('errors', $id.' '.$case, $record==='HTTP 400 | '.ProviderError::UNKNOWN);
+        }
+        $driver = Catalog::all()[$id];
+        $key = Credentials::read($id);
+        $payload['error']['message'] = 'Refused '.$key;
+        $reason = (new $driver())->failure(401, $payload, $key);
+        $desk->check('errors', $id.' second credential filter', str_contains($reason->detail,'Refused [redacted]')
+            && !str_contains($reason->detail.$reason->staff,$key));
     }
 
     /** Require a single guarded compose failure, one log row and no diagnostic data in the public JSON. */

@@ -2,6 +2,8 @@
 /** Separate the bounded administrator diagnostic from the public reply-editor hint. */
 namespace Modules\HexawebAIAssist\Drivers;
 
+use Modules\HexaCore\Core\Connection\Failure;
+
 /** Keep provider prose out of staff responses and secret material out of both channels. */
 final class ProviderError
 {
@@ -14,6 +16,25 @@ final class ProviderError
 
     /** Construct a safe record without retaining the original payload or key. */
     private function __construct(public readonly string $staff, public readonly string $detail) {}
+
+    /** Interpret only the redacted refusal attached to this Core call. */
+    public static function fromFailure(Failure $failure, Provider $driver, #[\SensitiveParameter] string $key): self
+    {
+        // Summary: preserve staff guidance and bounded diagnostics for refused editor requests.
+        // Issue: collecting failures from shared HTTP handlers also touched unrelated clients.
+        // Solution: consume the Core 1.1.2 failure and pass only decoded JSON to the selected driver.
+        // Test: FailureTest covers both providers, transport reasons, masked keys and truncated JSON.
+        $reason = $failure->transportReason();
+        if ($reason !== null) {
+            return self::from($failure->status, $key, $reason === 'timeout' ? self::TIMEOUT : self::UNREACHABLE);
+        }
+
+        // Some endpoints omit the media type. Truncated or invalid JSON falls back to HTTP status.
+        $type = strtolower(trim(explode(';', $failure->contentType(), 2)[0]));
+        $json = $type === '' || $type === 'application/json' || str_ends_with($type, '+json');
+        $data = $json ? json_decode($failure->body(), true, 24) : null;
+        return $driver->failure($failure->status, is_array($data) ? $data : [], $key);
+    }
 
     /** Keep the HTTP status even if the server returned an unrecognized error document. */
     public static function from(int $status, #[\SensitiveParameter] string $key, ?string $hint = null,
@@ -48,7 +69,9 @@ final class ProviderError
     /** Strip credentials before truncating, even when an upstream error quotes a request header. */
     private static function clean(#[\SensitiveParameter] string $value, #[\SensitiveParameter] string $key, int $limit): string
     {
+        // Keep the same marker for Core's masks and for credentials stripped locally.
         $value = str_replace([$key, rawurlencode($key), urlencode($key)], '[redacted]', $value);
+        $value = preg_replace('/\*{4,}/', '[redacted]', $value);
         $value = preg_replace('/(?:proxy-)?authorization\b.*|(?:x[-_])?api[-_ ]?key["\x27\s]*[:=].*|\b(?:bearer|basic)\s+\S+.*/is', '[redacted]', $value);
         $value = preg_replace('/\bsk-[a-z0-9_.*-]+|[a-z0-9_-]{36,}/i', '[redacted]', $value);
         $value = trim(preg_replace('/[\p{C}\s]+/u', ' ', $value) ?? '');
