@@ -2,7 +2,7 @@
 <section id="providers" class="panel panel-default">
     <div class="panel-heading">Providers</div>
     <div class="panel-body">
-        @foreach($providers as $id => $provider)
+        @foreach($integrated as $id => $provider)
           <fieldset>
             <legend>{{ $provider['label'] }} · {{ $provider['model'] }}</legend>
             <label>Maximum tokens
@@ -14,15 +14,21 @@
         @endforeach
         @if($balances)
           @include('hexawebaiassist::logs.balances')
-          @if(!empty($balances['gpt']['granted']))
-            <p>GPT credits granted ${{ $balances['gpt']['granted'] }} · Used ${{ $balances['gpt']['used'] }} · {{ $balances['gpt']['date'] }}</p>
-          @endif
-          @if(isset($balances['claude']))
-            <label>Claude balance (USD)
-              <input type="number" step="0.01" min="0" name="manual_balance" value="{{ $balances['claude']['amount'] }}">
-            </label>
-            <a href="https://console.anthropic.com/settings/billing">Claude billing</a>
-          @endif
+          @foreach($balances as $id => $credit)
+            @if(!empty($credit['granted']))
+              <p>{{ $credit['label'] }} credits granted ${{ $credit['granted'] }} · Used ${{ $credit['used'] }} · {{ $credit['date'] }}</p>
+            @endif
+            @if($credit['manual'])
+              <label>{{ $credit['label'] }} balance (USD)
+                <input type="number" step="0.01" min="0" name="{{ $credit['manual'] }}" value="{{ $credit['amount'] }}">
+              </label>
+            @endif
+            @if(!$credit['refresh'])
+              @foreach($credit['links'] as $label => $url)
+                <a href="{{ $url }}">{{ $label }}</a>
+              @endforeach
+            @endif
+          @endforeach
         @endif
     </div>
 </section>

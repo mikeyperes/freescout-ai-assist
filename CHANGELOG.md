@@ -1,3 +1,9 @@
+## 2.0.1 - 2026-12-28
+- Added: A single-class test driver and twelve checks covering its discovery, controls, credit, permissions, response, costs and logs.
+- Changed: Driver classes own their labels, descriptions, rate tables, settings destinations and credit capabilities.
+- Fixed: Additional providers can use integrated credentials and controls while existing providers retain their settings.
+- Removed: Provider-name branches from shared editor, settings, history and balance code.
+
 ## 2.0.0 - 2026-12-28
 - Added: Core model service, two provider drivers, optional priority badges and summaries, a shared daily budget and guarded credential migration.
 - Changed: The editor, templates, grammar, history, preferences and provider operations now have separate classes. Existing installations retain their active provider modules until a separate transition.

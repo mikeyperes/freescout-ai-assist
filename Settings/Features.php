@@ -54,8 +54,14 @@ final class Features
     /** A new installation has no active legacy providers and starts entirely off. */
     public static function legacy(): bool
     {
-        return !Option::get(self::CUTOVER, false)
-            && (Catalog::legacyEnabled('claude') || Catalog::legacyEnabled('gpt'));
+        if (!Option::get(self::CUTOVER, false)) {
+            foreach (Catalog::all() as $id=>$driver) {
+                if (Catalog::legacyEnabled($id)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Keep the switches authoritative even for direct HTTP requests. */

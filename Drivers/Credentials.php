@@ -23,7 +23,7 @@ final class Credentials
             return null;
         }
         try {
-            if (!Features::legacy()) {
+            if (!Features::legacy() || !Catalog::all()[$id]::LEGACY_SETTINGS) {
                 return Core::key(Features::ID, $id);
             }
             $cipher = Option::get(self::name($id), '');

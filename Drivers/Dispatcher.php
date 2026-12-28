@@ -61,7 +61,7 @@ final class Dispatcher implements AiModel
         if ($this->receipt !== null) {
             $this->receipt += ['duration_ms'=>$result->milliseconds, 'raw'=>$raw,
                 'input_tokens'=>(int) $input, 'output_tokens'=>(int) $output,
-                'cost_usd'=>Pricing::cost($model, (int) $input, (int) $output)];
+                'cost_usd'=>Pricing::cost($model, (int) $input, (int) $output, $driver::RATES)];
         }
         return trim($text);
     }

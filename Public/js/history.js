@@ -3,6 +3,7 @@
     // Show Log.
     function hbtShowLog(containerSel, r, durationMs, provider, model) {
         var $el = jQuery(containerSel);
+        var label = (_hbtCfg.providers || {})[provider] || provider;
         var isErr = r.status !== 'success';
         var now = new Date().toLocaleString('en-US', { timeZone: _hbtCfg.timeZone, timeZoneName: 'short', hour12: true,
             year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -23,7 +24,7 @@
             + '<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-bottom:1px solid ' + borderColor + ';background:' + bg + ';flex-wrap:wrap;gap:4px;">'
             +   '<span style="font-weight:700;color:var(--hc-text);">' + (isErr ? '✗ ERROR' : '✓ OK') + '</span>'
             +   '<span style="color:var(--hc-muted);font-size:10px;">'
-            +     '<span style="background:' + provColor + ';color:var(--hc-on-accent);padding:1px 5px;border-radius:2px;margin-right:4px;">' + provider.toUpperCase() + '</span>'
+            +     '<span style="background:' + provColor + ';color:var(--hc-on-accent);padding:1px 5px;border-radius:2px;margin-right:4px;">' + hbtEscape(label) + '</span>'
             +     hbtEscape(model) + ' &nbsp;·&nbsp; ' + durationMs + 'ms' + costStr + tokStr + ' &nbsp;·&nbsp; ' + now
             +   '</span>'
             +   '<button type="button" class="hbt-log-copy-btn" style="border:none;background:transparent;cursor:pointer;color:var(--hc-muted);font-size:11px;padding:0 4px;" title="Copy to clipboard">&#128203;</button>'
@@ -46,7 +47,7 @@
         $el.html(html).show();
 
         // store for copy
-        $el.data('clip', '=== AI Request ===\nTime: ' + now + '\nProvider: ' + provider + '\nModel: ' + model
+        $el.data('clip', '=== AI Request ===\nTime: ' + now + '\nProvider: ' + label + '\nModel: ' + model
             + '\nStatus: ' + (isErr ? 'ERROR' : 'OK') + '\nDuration: ' + durationMs + 'ms'
             + (r._cost !== undefined ? '\nCost: $' + parseFloat(r._cost).toFixed(6) : '')
             + (r._tokens ? '\nTokens: ' + (r._tokens.in||0) + ' in / ' + (r._tokens.out||0) + ' out' : '')

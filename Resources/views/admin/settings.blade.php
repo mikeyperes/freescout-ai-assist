@@ -14,18 +14,15 @@
                 <i class="glyphicon glyphicon-flash" style="margin-right:5px;"></i> AI Settings
             </a>
         </li>
-        @if($legacy)
-        <li>
-            <a href="{{ url('/hexaweb/claude-assist/settings') }}" style="color:var(--hc-accent);">
-                <i class="glyphicon glyphicon-flash" style="margin-right:5px;"></i> Claude
-            </a>
-        </li>
-        <li>
-            <a href="{{ url('/hexaweb/gpt-assist/settings') }}" style="color:var(--hc-accent);">
-                <i class="glyphicon glyphicon-comment" style="margin-right:5px;"></i> GPT
-            </a>
-        </li>
-        @endif
+        @foreach($providers as $provider)
+          @if($provider['external'])
+            <li>
+              <a href="{{ $provider['url'] }}" style="color:var(--hc-accent);">
+                <i class="glyphicon glyphicon-{{ $provider['icon'] }}" style="margin-right:5px;"></i> {{ $provider['label'] }}
+              </a>
+            </li>
+          @endif
+        @endforeach
         <li><a href="{{ url('/app-settings/hexacore?module=hexawebaiassist') }}">Switches, models and keys</a></li>
         <li style="margin-left:auto;">
             <a href="{{ url('/hexaweb/ai/templates') }}" style="color:var(--hc-muted);">
@@ -67,7 +64,7 @@
                 </div>
             </div>
         </div>
-        @if(!$legacy)
+        @if($integrated)
             @include('hexawebaiassist::admin.providers')
         @endif
         {{-- Response Format Instructions --}}
@@ -78,7 +75,7 @@
             <div class="panel-body">
 
                 <p style="font-size:13px;color:var(--hc-text);margin-bottom:14px;">
-                    Appended to <strong>every prompt</strong> sent to Claude or GPT. Use this to tell the AI to separate its
+                    Appended to <strong>every prompt</strong> sent to {{ implode(' or ', array_column($providers, 'label')) }}. Use this to tell the AI to separate its
                     commentary from the actual email body using XML tags, so each part shows in its own box.
                 </p>
 
@@ -91,7 +88,7 @@
                 @endif
 
                 <div class="alert alert-info" style="font-size:13px;padding:10px 14px;margin-bottom:14px;">
-                    <strong>How it works:</strong> The XML format tells Claude/GPT to wrap thinking in
+                    <strong>How it works:</strong> The XML format tells {{ implode('/', array_column($providers, 'label')) }} to wrap thinking in
                     <code>&lt;commentary&gt;</code> and the email in <code>&lt;email&gt;</code> tags.
                     The reply panel shows them in two separate boxes.
                     <br><br>
@@ -123,21 +120,25 @@
         </div>
 
     </form>
-    @if(!$legacy)
-      @foreach($available as $key => $label)
+    @if($integrated)
+      @foreach(array_intersect_key($available, $integrated) as $key => $label)
         <form method="post" action="{{ url('/hexaweb/ai/test') }}" style="display:inline-block">
           {{ csrf_field() }}
           <button type="submit" class="btn btn-default" name="provider" value="{{ $key }}">Test {{ $label }} (one request)</button>
         </form>
       @endforeach
-      @if(isset($balances['gpt']))
-        <form method="post" action="{{ url('/hexaweb/ai/balance') }}">
-          {{ csrf_field() }}
-          <button type="submit" class="btn btn-default">Refresh GPT balance</button>
-          <a href="https://platform.openai.com/account/billing/overview">Billing</a>
-          <a href="https://platform.openai.com/account/billing/history">History</a>
-        </form>
-      @endif
+      @foreach($balances as $id => $credit)
+        @if($credit['refresh'])
+          <form method="post" action="{{ url('/hexaweb/ai/balance') }}">
+            {{ csrf_field() }}
+            <input type="hidden" name="provider" value="{{ $id }}">
+            <button type="submit" class="btn btn-default">Refresh {{ $credit['label'] }} balance</button>
+            @foreach($credit['links'] as $label => $url)
+              <a href="{{ $url }}">{{ $label }}</a>
+            @endforeach
+          </form>
+        @endif
+      @endforeach
     @endif
 </div>
 @endsection

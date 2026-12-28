@@ -47,11 +47,7 @@
           <td style="padding:7px 10px;white-space:nowrap;{{ $log->isError ? 'color:var(--hc-accent);font-weight:600;' : 'color:var(--hc-text);' }}">{{ $log->time }}</td>
           <td style="padding:7px 10px;color:var(--hc-text);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ $log->user_email ?? '' }}">{{ $log->user_email ?? '—' }}</td>
           <td style="padding:7px 10px;">
-            @if($log->provider === 'claude')
-              <span style="background:var(--hc-accent);color:var(--hc-on-accent);font-size:10px;padding:2px 6px;border-radius:3px;font-weight:700;">Claude</span>
-            @elseif($log->provider === 'gpt')
-              <span style="background:var(--hc-accent);color:var(--hc-on-accent);font-size:10px;padding:2px 6px;border-radius:3px;font-weight:700;">GPT</span>
-            @else {{ $log->provider }} @endif
+              <span style="background:var(--hc-accent);color:var(--hc-on-accent);font-size:10px;padding:2px 6px;border-radius:3px;font-weight:700;">{{ $log->providerLabel }}</span>
           </td>
           <td style="padding:7px 10px;color:var(--hc-text);">{{ $log->action ?? '—' }}</td>
           <td style="padding:7px 10px;color:var(--hc-muted);font-size:11px;">{{ $log->model ?? '—' }}</td>

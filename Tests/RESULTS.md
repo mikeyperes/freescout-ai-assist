@@ -1,4 +1,4 @@
-# AI Assist 2.0.0 verification
+# AI Assist 2.0.1 verification
 
 2026-12-28, PHP 8.2, Core 1.1.0. Real FreeScout checks ran on synthetic records. Chrome used local styles and mock responses. No live provider request or ticket write.
 
@@ -102,6 +102,18 @@ PASS [simulated] logs newest 200 only
 PASS [real FreeScout] logs ticket history and costs
 PASS [simulated] templates administration off
 PASS [simulated] logs administration off
+PASS [real FreeScout] third discovered and disabled
+PASS [real FreeScout] third no key hides choice
+PASS [real FreeScout] third three buttons, model and instructions
+PASS [real FreeScout] third settings, credit and existing provider links
+PASS [real FreeScout] third templates list the new provider
+PASS [simulated] third unsupported balance refresh
+PASS [simulated] third unknown model
+PASS [real FreeScout] third settings restricted
+PASS [simulated] third compose, endpoint, usage and price
+PASS [real FreeScout] third log filter and entry
+PASS [real FreeScout] third conversation badge and balance
+PASS [simulated] third disabled compose
 PASS [simulated] insights default off
 PASS [simulated] insights zero ceiling
 PASS [real FreeScout] insights outside mailbox
@@ -151,7 +163,7 @@ PASS [simulated] providers gpt integrated
 PASS [simulated] installation no legacy fallback on a fresh desk
 PASS [simulated] installation off blocks editor
 PASS [simulated] installation off blocks settings change
-{"isolation":1,"installation":4,"panel":10,"browser":24,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"settings":10,"templates":11,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
-{"simulated":107,"real FreeScout":41}
-TOTAL 148 passed
+{"isolation":1,"installation":4,"panel":10,"browser":24,"context":3,"compose":9,"template":9,"polish":9,"logs":8,"preview":1,"providers":5,"access":2,"settings":10,"templates":11,"third":12,"insights":17,"inbox":8,"background":4,"balances":5,"migration":6,"phone":2}
+{"simulated":111,"real FreeScout":49}
+TOTAL 160 passed
 ```

@@ -10,20 +10,40 @@ use Modules\HexawebAIAssist\Settings\Features;
 /** Resolve registered provider classes and configured model choices. */
 final class Catalog
 {
-    /** Discover only local classes implementing the provider contract. */
-    public static function all(): array
+    private static array $drivers = [];
+
+    /** Discover implementations in the supplied local namespace before Core registration. */
+    public static function discover(string $directory, string $namespace): void
     {
-        static $drivers;
-        if ($drivers === null) {
-            $drivers = [];
-            foreach (glob(__DIR__.'/Providers/*.php') as $file) {
-                $class = __NAMESPACE__.'\\Providers\\'.basename($file, '.php');
-                if (is_subclass_of($class, Provider::class)) {
-                    $drivers[$class::ID] = $class;
-                }
+        foreach (glob($directory.'/*.php') as $file) {
+            $class = $namespace.'\\'.basename($file, '.php');
+            if (is_subclass_of($class, Provider::class)) {
+                self::$drivers[$class::ID] = $class;
             }
         }
-        return $drivers;
+    }
+
+    /** Load the module's providers once per application. */
+    public static function all(): array
+    {
+        if (!self::$drivers) {
+            self::discover(__DIR__.'/Providers', __NAMESPACE__.'\\Providers');
+        }
+        return self::$drivers;
+    }
+
+    /** Resolve display hints and settings links for all screens from a single catalog. */
+    public static function presentation(): array
+    {
+        $result = [];
+        $legacy = Features::legacy();
+        foreach (self::all() as $id=>$driver) {
+            $external = $legacy && $driver::LEGACY_SETTINGS;
+            $result[$id] = ['label'=>$driver::LABEL, 'symbol'=>$driver::SYMBOL, 'icon'=>$driver::ICON,
+                'description'=>$driver::DESCRIPTION, 'external'=>$external,
+                'url'=>url($external ? $driver::LEGACY_SETTINGS : '/hexaweb/ai/settings#providers')];
+        }
+        return $result;
     }
 
     /** Only pre-existing installations inherit their active provider switches. */

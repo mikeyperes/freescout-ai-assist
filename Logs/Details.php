@@ -2,12 +2,16 @@
 /** Format history rows once for the ticket, log page and clipboard. */
 namespace Modules\HexawebAIAssist\Logs;
 
+use Modules\HexawebAIAssist\Drivers\Catalog;
+
 /** Format history rows once for the ticket, log page and clipboard. */
 final class Details
 {
     /** Use the help desk time zone and keep raw content escaped by the view. */
     public static function prepare(object $log): object
     {
+        $driver = Catalog::all()[$log->provider] ?? null;
+        $log->providerLabel = $driver ? $driver::LABEL : $log->provider;
         $isErr = $log->status === 'error';
         $dt = $log->created_at
             ? (new \DateTime($log->created_at, new \DateTimeZone('UTC')))
@@ -16,7 +20,7 @@ final class Details
         $clipText = "=== AI Request Log #{$log->id} ===\n"
             . "Time:         {$dt}\n"
             . "User:         {$log->user_email} (ID: {$log->user_id})\n"
-            . "Provider:     {$log->provider}\n"
+            . "Provider:     {$log->providerLabel}\n"
             . "Model:        {$log->model}\n"
             . "Action:       {$log->action}\n"
             . "Status:       {$log->status}\n"

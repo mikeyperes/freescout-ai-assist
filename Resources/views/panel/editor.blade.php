@@ -37,7 +37,7 @@
       <div style="display:flex;border:1px solid var(--hc-border);border-radius:4px;overflow:hidden;">
         @foreach($providers as $key => $label)
           <button type="button" class="hbt-provider-btn" data-provider="{{ $key }}" aria-pressed="{{ $key === $defaultProvider ? 'true' : 'false' }}">
-            {{ $key === 'claude' ? '⚡' : '■' }} {{ $label }}
+            {{ $display[$key]['symbol'] }} {{ $label }}
           </button>
         @endforeach
       </div>

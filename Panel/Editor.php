@@ -43,12 +43,13 @@ final class Editor
         $formatConfigured = $format !== '';
         $tabs = array_filter(['compose'=>Features::on('compose'), 'templates'=>Features::on('templates'),
             'polish'=>Features::on('polish'), 'instructions'=>true]);
+        $display = Catalog::presentation();
         $models = $defaults = $systems = $links = [];
         foreach ($providers as $key => $label) {
             $models[$key] = Catalog::choices($key);
             $defaults[$key] = Catalog::model($key);
             $systems[$key] = trim((string) Option::get($key.'_assist.system_prompt', ''));
-            $links[$key] = Features::legacy() ? url('/hexaweb/'.$key.'-assist/settings') : url('/hexaweb/ai/settings#providers');
+            $links[$key] = $display[$key]['url'];
         }
         $templates = isset($tabs['templates']) ? Templates::visible()->get(['id','is_builtin','name'])->unique('name') : collect();
         $groups = $templates->groupBy(static fn ($item) => $item->is_builtin ? 'Built-in' : 'Custom');
@@ -59,7 +60,7 @@ final class Editor
             'formatSchema'=>\Modules\HexawebAIAssist\Compose\Format::RESPONSE_FORMAT,
             'timeZone'=>config('app.timezone','UTC'),
             'defaultProvider'=>$defaultProvider, 'models'=>$defaults, 'systems'=>$systems,
-            'hasClaude'=>isset($providers['claude']), 'hasGpt'=>isset($providers['gpt']),
+            'providers'=>$providers,
             'composeUrl'=>url('/hexaweb/ai/compose'), 'templateUrl'=>url('/hexaweb/ai/template'),
             'polishUrl'=>url('/hexaweb/ai/polish'), 'settingsUrl'=>url('/hexaweb/ai/settings'),
             'formatConfigured'=>$formatConfigured, 'formatInstructions'=>$format,
@@ -67,6 +68,6 @@ final class Editor
             'detailUrl'=>url('/hexaweb/ai/templates'),
             'templates'=>(object) $preview->mapWithKeys(static fn ($item) => [$item->id=>Templates::detail($item)])->all(),
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
-        return compact('providers','models','defaults','links','groups','tabs','defaultProvider','formatConfigured','config');
+        return compact('providers','display','models','defaults','links','groups','tabs','defaultProvider','formatConfigured','config');
     }
 }

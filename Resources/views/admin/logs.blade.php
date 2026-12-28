@@ -87,7 +87,7 @@
                         {{ $log->user_email ?: '—' }}
                     </td>
                     <td>
-                        <span class="label" style="background:var(--hc-accent);color:var(--hc-on-accent)">{{ $providers[$log->provider] ?? $log->provider }}</span>
+                        <span class="label" style="background:var(--hc-accent);color:var(--hc-on-accent)">{{ $log->providerLabel }}</span>
                     </td>
                     <td>{{ $log->action }}</td>
                     <td style="font-size:11px;color:var(--hc-text);">{{ $log->model }}</td>

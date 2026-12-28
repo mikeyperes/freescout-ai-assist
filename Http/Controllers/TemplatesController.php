@@ -16,8 +16,11 @@ final class TemplatesController
     {
         Core::access()->requireAdmin();
         abort_unless(Features::on('templates'), 403);
+        $providers = \Modules\HexawebAIAssist\Drivers\Catalog::presentation();
+        $integrated = array_filter($providers, static fn ($item) => !$item['external']);
         return view('hexawebaiassist::admin.templates_manager', [
-            'templates'=>Catalog::visible()->paginate(50), 'legacy'=>Features::legacy(),
+            'templates'=>Catalog::visible()->paginate(50), 'providers'=>$providers,
+            'integratedUrl'=>$integrated ? reset($integrated)['url'] : null,
         ]);
     }
 

@@ -3,6 +3,7 @@
 namespace Modules\HexawebAIAssist\Tests;
 
 use App\Option;
+use Modules\HexawebAIAssist\Drivers\Catalog;
 use Modules\HexawebAIAssist\Settings\Features;
 use Modules\HexawebAIAssist\Providers\AIAssistServiceProvider;
 use Modules\HexawebAIAssist\Database\Migrations\EditorTables;
@@ -40,7 +41,7 @@ final class Desk
             $this->boot();
             $this->seed();
             $this->install();
-            foreach ([PanelTest::class, EditorTest::class, AdminTest::class, InsightTest::class, TransferTest::class] as $suite) {
+            foreach ([PanelTest::class, EditorTest::class, AdminTest::class, ProviderTest::class, InsightTest::class, TransferTest::class] as $suite) {
                 (new $suite())->run($this);
             }
             echo json_encode($this->counts, JSON_THROW_ON_ERROR).PHP_EOL;
@@ -219,6 +220,8 @@ final class Desk
         (new EditorTables())->install();
         (new InsightTables())->install();
         $this->as(1);
+        Catalog::all();
+        Catalog::discover(__DIR__.'/Providers', __NAMESPACE__.'\\Providers');
         app()->register(AIAssistServiceProvider::class);
         app('router')->getRoutes()->refreshNameLookups();
         $this->check('installation','two active legacy drivers and no saved Core switches',

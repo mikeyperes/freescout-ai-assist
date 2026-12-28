@@ -12,10 +12,11 @@
         <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--hc-accent);color:var(--hc-on-accent);font-size:13px;flex-shrink:0;">&#9889;</span>
         <span style="font-size:13px;font-weight:700;color:var(--hc-text);">AI Provider &amp; Model</span>
       </div>
-      <p style="margin:0 0 6px;font-size:13px;color:var(--hc-text);">Use the <strong>Claude / GPT</strong> buttons at the top to pick your AI engine. The <strong>model dropdown</strong> next to it selects the specific version.</p>
+      <p style="margin:0 0 6px;font-size:13px;color:var(--hc-text);">Use the <strong>{{ implode(' / ', $providers) }}</strong> buttons at the top to pick your AI engine. The <strong>model dropdown</strong> next to it selects the specific version.</p>
       <ul style="margin:0;padding-left:20px;font-size:13px;color:var(--hc-text);">
-        <li style="margin-bottom:3px;"><strong>Claude</strong> — Anthropic. Best for nuanced, context-aware replies.</li>
-        <li><strong>GPT</strong> — OpenAI. Fast and broad. </li>
+        @foreach($providers as $key => $label)
+          <li style="margin-bottom:3px;"><strong>{{ $label }}</strong> — {{ $display[$key]['description'] }}</li>
+        @endforeach
       </ul>
       <p style="margin:6px 0 0;font-size:12px;color:var(--hc-muted);">Your credit balance is shown in the AI Requests log below the conversation thread.</p>
     </div>

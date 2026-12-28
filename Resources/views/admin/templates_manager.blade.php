@@ -11,18 +11,18 @@
         <h2 style="margin:0;font-size:22px;color:var(--hc-text);">
             <i class="glyphicon glyphicon-list-alt" style="margin-right:8px;color:var(--hc-muted);"></i>
             AI Templates
-            <small style="font-size:13px;color:var(--hc-muted);margin-left:8px;">Used by Claude &amp; GPT</small>
+            <small style="font-size:13px;color:var(--hc-muted);margin-left:8px;">Used by {{ implode(' & ', array_column($providers, 'label')) }}</small>
         </h2>
         <div style="display:flex;gap:8px;">
-            @if($legacy)
-            <a href="{{ url('/hexaweb/claude-assist/settings') }}" class="btn btn-default btn-sm">
-                <i class="glyphicon glyphicon-flash"></i> Claude Settings
-            </a>
-            <a href="{{ url('/hexaweb/gpt-assist/settings') }}" class="btn btn-default btn-sm">
-                <i class="glyphicon glyphicon-comment"></i> GPT Settings
-            </a>
-            @else
-              <a href="{{ url('/hexaweb/ai/settings#providers') }}">Provider settings</a>
+            @foreach($providers as $provider)
+              @if($provider['external'])
+                <a href="{{ $provider['url'] }}" class="btn btn-default btn-sm">
+                  <i class="glyphicon glyphicon-{{ $provider['icon'] }}"></i> {{ $provider['label'] }} Settings
+                </a>
+              @endif
+            @endforeach
+            @if($integratedUrl)
+              <a href="{{ $integratedUrl }}">Provider settings</a>
             @endif
         </div>
     </div>
@@ -120,7 +120,7 @@
                                 <div class="form-group" style="margin-bottom:8px;">
                                     <label style="font-size:12px;font-weight:600;">Subject Template <span style="font-weight:400;color:var(--hc-muted);">(optional)</span></label>
                                     <input type="text" name="subject_template" class="form-control input-sm" value="{{ e($tpl->subject_template ?? '') }}" placeholder="e.g. Hosting Proposal for {company_name} — {service_type}">
-                                    <span class="help-block" style="font-size:11px;">Use {shortcodes} — Claude will resolve them from conversation context and populate the email subject automatically.</span>
+                                    <span class="help-block" style="font-size:11px;">Use {shortcodes} — the selected provider will resolve them from conversation context and populate the email subject automatically.</span>
                                 </div>
                                 <div class="form-group" style="margin-bottom:8px;">
                                     <label style="font-size:12px;font-weight:600;">Scope</label>
@@ -163,7 +163,7 @@
                     <label style="font-size:13px;font-weight:600;">Prompt <span style="color:var(--hc-tone-highlight);">*</span></label>
                     <textarea name="prompt" class="form-control" style="min-height:340px;resize:vertical;"
                               placeholder="Write your prompt instructions. Conversation context will be prepended automatically if enabled." required></textarea>
-                    <span class="help-block" style="font-size:12px;">Works with both Claude and GPT.</span>
+                    <span class="help-block" style="font-size:12px;">Works with {{ implode(' and ', array_column($providers, 'label')) }}.</span>
                 </div>
                 <div class="form-group">
                     <label style="font-size:13px;font-weight:600;">AI Instructions <span style="font-weight:400;color:var(--hc-muted);">(optional)</span></label>
@@ -174,10 +174,10 @@
                 <div class="form-group">
                     <label style="font-size:13px;font-weight:600;">Subject Template <span style="font-weight:400;color:var(--hc-muted);">(optional)</span></label>
                     <input type="text" name="subject_template" class="form-control" placeholder="e.g. Hosting Proposal for {company_name} — {service_type}">
-                    <span class="help-block" style="font-size:12px;">Use {shortcodes} — Claude will resolve them from conversation context and populate the email subject automatically when the template is applied.</span>
+                    <span class="help-block" style="font-size:12px;">Use {shortcodes} — the selected provider will resolve them from conversation context and populate the email subject automatically when the template is applied.</span>
                     <div style="margin-top:6px;padding:8px 12px;background:var(--hc-surface-alt);border:1px solid var(--hc-border);border-radius:4px;font-size:12px;">
                         <strong style="color:var(--hc-accent);">Available shortcodes</strong>
-                        <span style="color:var(--hc-muted);margin-left:6px;">(Claude infers these from context)</span>
+                        <span style="color:var(--hc-muted);margin-left:6px;">(The selected provider infers these from context)</span>
                         <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
                             @foreach(['{email_to}' => 'Recipient email address', '{customer_name}' => 'Customer full name', '{company_name}' => 'Customer company', '{service_type}' => 'Product or service discussed', '{ticket_number}' => 'Conversation / ticket number'] as $code => $hint)
                                 <span style="background:var(--hc-surface);border:1px solid var(--hc-border);border-radius:3px;padding:2px 7px;color:var(--hc-accent);font-family:monospace;cursor:default;" title="{{ $hint }}">{{ $code }}</span>

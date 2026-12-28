@@ -29,9 +29,11 @@ final class SettingsController
     }
 
     /** Explicit billing refresh only, never on a page read. */
-    public function refresh(Balances $balances)
+    public function refresh(Request $request, Balances $balances)
     {
-        $message = $balances->refresh() ? 'Balance refreshed.' : 'Balance unavailable. Cached value retained.';
+        $id = $request->input('provider');
+        abort_unless($id === null || is_string($id), 422);
+        $message = $balances->refresh($id) ? 'Balance refreshed.' : 'Balance unavailable. Cached value retained.';
         return redirect()->route('hexaweb.ai.settings')->with('flash_success_floating', $message);
     }
 
@@ -40,7 +42,7 @@ final class SettingsController
     {
         Core::access()->requireAdmin();
         $id = $request->input('provider');
-        abort_unless(!Features::legacy() && is_string($id) && isset(Catalog::available()[$id]), 403);
+        abort_unless(is_string($id) && isset(Catalog::available()[$id]) && !Catalog::presentation()[$id]['external'], 403);
         try {
             Core::ask(Features::ID, 'Reply only with OK.', $id.'/'.Catalog::model($id));
             $message = 'Provider responded.';

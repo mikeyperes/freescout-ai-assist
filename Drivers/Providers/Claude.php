@@ -2,6 +2,7 @@
 /** Adapt Claude messages and usage to the shared model service. */
 namespace Modules\HexawebAIAssist\Drivers\Providers;
 
+use App\Option;
 use Modules\HexawebAIAssist\Drivers\Provider;
 
 /** Adapt Claude messages and usage to the shared model service. */
@@ -19,6 +20,35 @@ final class Claude implements Provider
                 'claude-3-5-sonnet-20241022' => 'Claude 3.5 Sonnet',
                 'claude-3-5-haiku-20241022'  => 'Claude 3.5 Haiku',
     ];
+
+    public const RATES = [
+        'claude-opus-4-6'            => [15.00, 75.00],
+        'claude-sonnet-4-6'          => [3.00,  15.00],
+        'claude-haiku-4-5-20251001'  => [0.80,  4.00],
+        'claude-3-7-sonnet-20250219' => [3.00,  15.00],
+        'claude-3-5-sonnet-20241022' => [3.00,  15.00],
+        'claude-3-5-haiku-20241022'  => [0.80,  4.00],
+        'claude-3-opus-20240229'     => [15.00, 75.00],
+    ];
+    public const SYMBOL = '⚡';
+    public const ICON = 'flash';
+    public const DESCRIPTION = 'Anthropic. Best for nuanced, context-aware replies.';
+    public const LEGACY_SETTINGS = '/hexaweb/claude-assist/settings';
+    public const MANUAL_FIELD = 'manual_balance';
+    public const BILLING_LINKS = ['Claude billing'=>'https://console.anthropic.com/settings/billing'];
+
+    /** Read the existing manually maintained amount and date. */
+    public function balance(): array
+    {
+        return ['amount'=>(string) Option::get(self::ID.'_assist.manual_balance', ''),
+            'date'=>(string) Option::get(self::ID.'_assist.manual_balance_date', '')];
+    }
+
+    /** The credit amount is maintained manually. */
+    public function refresh(#[\SensitiveParameter] string $key): bool
+    {
+        return false;
+    }
 
     /** Keep authentication separate from logged request data. */
     public function headers(#[\SensitiveParameter] string $key): array
