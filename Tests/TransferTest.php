@@ -53,6 +53,9 @@ final class TransferTest
         Module::clearModulesCache();
         $desk->check('migration','retirement verified',$transfer->run('retire')===2,true);
         Option::$cache = [];
+        $grammar = json_decode($desk->visit('/hexaweb/ai/grammar')->getContent(), true);
+        $desk->check('grammar','keeps its key once Core holds it',$grammar['available'] && hash_equals($original['claude'], HostAiKeys::for('anthropic')));
+        Option::$cache = [];
         $desk->visit('/api/v3/m/grammar-fix');
         foreach (PhoneKeys::SERVICES as $id=>$service) {
             $desk->check('phone',$id.' fallback unchanged',!Option::where('name',Credentials::name($id))->exists()

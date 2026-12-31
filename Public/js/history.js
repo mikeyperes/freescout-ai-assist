@@ -68,7 +68,7 @@
     });
 
     jQuery(document).on('click', '.hbt-log-copy-btn', function() {
-        var clip = jQuery(this).closest('.hbt-request-log, .hbt-request-log-tpl, .hbt-request-log-polish').data('clip') || '';
+        var clip = jQuery(this).closest('.hbt-request-log, .hbt-request-log-tpl').data('clip') || '';
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(clip).then(function() { showFloatingAlert('success', 'Copied.'); });
         } else {

@@ -41,7 +41,7 @@ final class Desk
             $this->boot();
             $this->seed();
             $this->install();
-            foreach ([PanelTest::class, EditorTest::class, FailureTest::class, AdminTest::class, ProviderTest::class, InsightTest::class, TransferTest::class] as $suite) {
+            foreach ([PanelTest::class, EditorTest::class, GrammarTest::class, FailureTest::class, AdminTest::class, ProviderTest::class, InsightTest::class, TransferTest::class] as $suite) {
                 (new $suite())->run($this);
             }
             echo json_encode($this->counts, JSON_THROW_ON_ERROR).PHP_EOL;
@@ -70,6 +70,7 @@ final class Desk
             'cache' => ['default' => 'array', 'stores' => ['array' => ['driver' => 'array']]],
             'auth' => ['defaults' => ['guard' => 'web'], 'guards' => ['web' => ['driver' => 'session', 'provider' => 'users']],
                 'providers' => ['users' => ['driver' => 'eloquent', 'model' => User::class]]],
+            'activitylog' => require $root.'/config/activitylog.php',
             'view' => ['paths' => [__DIR__.'/views', $root.'/resources/views'], 'compiled' => $this->compiled],
         ]));
         Facade::setFacadeApplication($app);
@@ -87,7 +88,7 @@ final class Desk
             \Illuminate\Session\SessionServiceProvider::class, \Illuminate\Cookie\CookieServiceProvider::class,
             \Illuminate\Auth\AuthServiceProvider::class, \Illuminate\Hashing\HashServiceProvider::class,
             \Illuminate\View\ViewServiceProvider::class, \TorMorten\Eventy\EventServiceProvider::class,
-            \Illuminate\Pagination\PaginationServiceProvider::class, HexaCoreServiceProvider::class] as $provider) {
+            \Illuminate\Pagination\PaginationServiceProvider::class, \Spatie\Activitylog\ActivitylogServiceProvider::class, HexaCoreServiceProvider::class] as $provider) {
             $app->register($provider);
         }
         $app->boot();

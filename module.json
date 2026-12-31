@@ -1,8 +1,8 @@
 {
     "name": "HexawebAIAssist",
     "alias": "hexawebaiassist",
-    "description": "Compose, template and polish replies with optional priority and summary columns.",
-    "version": "2.0.4",
+    "description": "Compose replies, apply templates and correct grammar, with optional priority and summary columns.",
+    "version": "2.1.0",
     "requiredAppVersion": "1.8.241",
     "requiredModules": {
         "hexacore": "1.1.2"

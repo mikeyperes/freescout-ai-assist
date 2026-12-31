@@ -18,7 +18,7 @@ final class Features
     public function register(): void
     {
         $parts = ['panel'=>'Reply panel', 'compose'=>'Compose', 'templates'=>'Templates',
-            'polish'=>'Polish and grammar', 'logs'=>'Request history', 'model'=>'Model requests',
+            'polish'=>'Grammar button', 'logs'=>'Request history', 'model'=>'Model requests',
             'balances'=>'Usage and balances'];
         $keys = [];
         $fields = ['daily_limit'=>'Ticket analysis requests per UTC day (0 disables requests)',

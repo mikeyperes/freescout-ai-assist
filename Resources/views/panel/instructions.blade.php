@@ -50,17 +50,17 @@
       <p style="margin:8px 0 0;font-size:12px;color:var(--hc-muted);">Manage your templates at <a href="{{ url('/hexaweb/ai/templates') }}" target="_blank" style="color:var(--hc-accent);">AI Templates &#8599;</a>. Templates marked <em>Admin only</em> are hidden from regular users.</p>
     </div>
 
-    <!-- Polish -->
+    <!-- Grammar -->
     <div style="padding:14px 18px;border-bottom:1px solid var(--hc-border);">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-        <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--hc-accent);color:var(--hc-on-accent);font-size:12px;flex-shrink:0;"><i class="glyphicon glyphicon-star"></i></span>
-        <span style="font-size:13px;font-weight:700;color:var(--hc-text);">Polish Tab — Improve an existing draft</span>
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--hc-accent);color:var(--hc-on-accent);font-size:12px;flex-shrink:0;"><i class="glyphicon glyphicon-text-background"></i></span>
+        <span style="font-size:13px;font-weight:700;color:var(--hc-text);">Grammar button — Correct what you wrote</span>
       </div>
       <ol style="margin:0;padding-left:20px;font-size:13px;color:var(--hc-text);line-height:1.8;">
-        <li>Write your reply in the <strong>main reply editor</strong> on this page first.</li>
-        <li>Come back here and click <strong>Polish Reply</strong>.</li>
-        <li>The AI returns an improved version — better grammar, tone, and clarity.</li>
-        <li><strong>Use as Reply</strong> to replace your draft, or <strong>Append</strong> to add below.</li>
+        <li>Write in the <strong>reply editor</strong>. Select a part to correct only that part.</li>
+        <li>Click <strong>Grammar</strong> in the editor's bar and choose a style.</li>
+        <li>Look at the marked changes, then <strong>Use this</strong> or <strong>Keep mine</strong>.</li>
+        <li><strong>Undo</strong> puts your own words back.</li>
       </ol>
     </div>
 

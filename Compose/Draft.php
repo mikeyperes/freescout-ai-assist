@@ -3,7 +3,6 @@
 namespace Modules\HexawebAIAssist\Compose;
 
 use Illuminate\Http\Request;
-use Modules\HexawebAIAssist\Polish\Grammar;
 use Modules\HexawebAIAssist\Templates\Prompt;
 
 /** Build the same prompt for preview and submission. */
@@ -12,9 +11,6 @@ final class Draft
     /** Return the formatted prompt and whether ticket context was included. */
     public static function build(string $action, Request $request): array
     {
-        if ($action === 'polish') {
-            return [Grammar::prompt((string) $request->input('text')), false];
-        }
         $body = trim(strip_tags((string) $request->input('email_body')));
         if ($action === 'template') {
             $sections = Prompt::sections($request, $body);

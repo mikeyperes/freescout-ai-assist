@@ -15,8 +15,15 @@ final class PhoneKeys
     public function matched(RouteMatched $event): void
     {
         if ($event->route->getName() === 'hexa-api.call'
-            && in_array(trim((string) $event->route->parameter('path'), '/'), ['m/grammar-fix','m/grammar-fix/fix'], true)
-            && Option::get(Features::CUTOVER, false)) {
+            && in_array(trim((string) $event->route->parameter('path'), '/'), ['m/grammar-fix','m/grammar-fix/fix'], true)) {
+            $this->lend();
+        }
+    }
+
+    /** Lend the keys to the grammar calls, whether the phone or the website makes them, once Core holds the keys. */
+    public function lend(): void
+    {
+        if (Option::get(Features::CUTOVER, false)) {
             $this->prime();
         }
     }

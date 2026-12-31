@@ -15,15 +15,15 @@
    Test: PanelTest and the signed-in conversation render. */
 #conv-layout #hbt-ai-wrap { padding-right:280px; }
 @media(max-width:1100px){#conv-layout #hbt-ai-wrap { padding-right:0; }}
-#hbt-ai-wrap, #hbt-quick-polish-modal .modal-content {color:var(--hc-text);background:var(--hc-surface)}
-#hbt-ai-wrap :is(input,textarea,select), #hbt-quick-polish-modal textarea {
+#hbt-ai-wrap {color:var(--hc-text);background:var(--hc-surface)}
+#hbt-ai-wrap :is(input,textarea,select) {
     color:var(--hc-text);background-color:var(--hc-surface);border-color:var(--hc-border)
 }
 #hbt-ai-wrap .hbt-provider-btn {border:none;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;background:var(--hc-surface-alt);color:var(--hc-link)}
 #hbt-ai-wrap .hbt-provider-btn[aria-pressed="true"] {background:var(--hc-accent);color:var(--hc-on-accent)}
 #hbt-ai-wrap .hbt-provider-btn + .hbt-provider-btn {border-left:1px solid var(--hc-border)}
 #hbt-ai-wrap select[data-model-for] {font-size:11px;border:1px solid var(--hc-border);border-radius:4px;padding:2px 4px}
-#hbt-ai-wrap .btn-primary, #hbt-ai-wrap .btn-success, #hbt-quick-polish-modal .btn-primary {background:var(--hc-accent);border-color:var(--hc-accent);color:var(--hc-on-accent)}
+#hbt-ai-wrap .btn-primary, #hbt-ai-wrap .btn-success {background:var(--hc-accent);border-color:var(--hc-accent);color:var(--hc-on-accent)}
 </style>
 <div id="hbt-ai-wrap" class="hc-ui" style="margin-top:20px;border-top:2px solid var(--hc-border);overflow:hidden;clear:both;">
 
@@ -91,12 +91,6 @@
       <i class="glyphicon glyphicon-list-alt" style="margin-right:4px;font-size:11px;"></i>Templates
     </button>
     @endif
-    @if(isset($tabs['polish']))
-    <button type="button" class="hbt-action-tab" data-action="polish"
-      style="border:1px solid var(--hc-border);border-bottom:none;border-radius:4px 4px 0 0;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;background:var(--hc-surface-alt);color:var(--hc-muted);">
-      <i class="glyphicon glyphicon-star" style="margin-right:4px;font-size:11px;"></i>Polish
-    </button>
-    @endif
     @if(isset($tabs['instructions']))
     <button type="button" class="hbt-action-tab" data-action="instructions"
       style="border:1px solid var(--hc-border);border-bottom:none;border-radius:4px 4px 0 0;padding:5px 14px;font-size:12px;font-weight:600;cursor:pointer;background:var(--hc-surface-alt);color:var(--hc-muted);">
@@ -109,6 +103,3 @@
   @endforeach
 </div>
 <script type="text/x-hbt-data" id="hbt-ai-config">{!! $config !!}</script>
-@if(isset($tabs['polish']))
-  @include('hexawebaiassist::panel.quick')
-@endif

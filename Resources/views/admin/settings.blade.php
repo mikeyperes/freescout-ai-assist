@@ -50,7 +50,7 @@
             </div>
             <div class="panel-body">
                 <p style="font-size:13px;color:var(--hc-text);margin-bottom:14px;">
-                    Which AI provider is used by default in the reply panel and the quick <strong>Polish</strong> button next to Send Reply.
+                    Which AI provider is used by default in the reply panel.
                     Can be overridden per-request in the reply panel.
                 </p>
                 <div style="display:flex;gap:20px;">

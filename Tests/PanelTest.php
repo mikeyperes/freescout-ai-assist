@@ -20,17 +20,17 @@ final class PanelTest
     public function run(Desk $desk): void
     {
         $panel = $this->render('reply_form.after',1);
-        $desk->check('panel','reply hook and four tabs', substr_count($panel,'class="hbt-action-tab"') === 4, true);
+        $desk->check('panel','reply hook and three tabs', substr_count($panel,'class="hbt-action-tab"') === 3, true);
         $desk->check('panel','new conversation hook', str_contains($this->render('new_conversation_form.after',1),'hbt-ai-wrap'),true);
         $desk->check('panel','sidebar and reset',str_contains($panel,'#conv-layout #hbt-ai-wrap { padding-right:280px; }')
             && str_contains($panel,'@media(max-width:1100px)') && str_contains($panel,'padding-right:0;'));
         $desk->check('panel','provider and model choices',substr_count($panel,'class="hbt-provider-btn"') === 2
             && substr_count($panel,'data-model-for="') === 2);
-        $desk->switches(['compose'=>false,'templates'=>false,'polish'=>false]);
+        $desk->switches(['compose'=>false,'templates'=>false]);
         $off = $this->render('reply_form.after',1);
         $desk->check('panel','each tab off', !str_contains($off,'id="hbt-panel-compose"')
-            && !str_contains($off,'id="hbt-panel-templates"') && !str_contains($off,'id="hbt-panel-polish"'));
-        $desk->switches(['panel'=>false,'compose'=>true,'templates'=>true,'polish'=>true]);
+            && !str_contains($off,'id="hbt-panel-templates"'));
+        $desk->switches(['panel'=>false,'compose'=>true,'templates'=>true]);
         $desk->check('panel','master panel off',$this->render('reply_form.after',1) === '');
         $desk->switches(['panel'=>true]);
         session()->put('hexacore_view_as',2);

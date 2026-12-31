@@ -62,11 +62,6 @@
             if (tplSubj) sections.push('=== SUBJECT TEMPLATE ===\nResolve all {shortcodes} in this subject using context: ' + tplSubj);
             var ctx = hbtBuildContextText(cModeTpl);
             if (ctx) sections.push('=== CONVERSATION CONTEXT ===\n' + ctx);
-        } else if (action === 'polish') {
-            if (bodyTxt) {
-                sections.push('=== TASK ===\nPolish and improve the grammar, tone, and clarity of the following customer support email reply. Preserve the original meaning and intent. Keep the same approximate length. Return only the improved text — no commentary, no explanation, no quotes.');
-                sections.push('=== EMAIL TO POLISH ===\n' + bodyTxt);
-            }
         }
 
         if (fmt) sections.push('=== FORMAT RULES ===\n' + fmt);
@@ -83,9 +78,6 @@
         } else if (action === 'template') {
             jQuery('.hbt-lp-tpl').val(prompt);
             jQuery('.hbt-lp-chars-tpl').text(prompt.length ? prompt.length.toLocaleString() + ' chars' : '');
-        } else if (action === 'polish') {
-            jQuery('.hbt-lp-polish').val(prompt);
-            jQuery('.hbt-lp-chars-polish').text(prompt.length ? prompt.length.toLocaleString() + ' chars' : '');
         }
     }
 
@@ -99,7 +91,6 @@
     // Watch reply editor (Summernote) — always update all panels when body changes
     // On Body Change.
     function hbtOnBodyChange() {
-        hbtUpdateLive('polish');
         hbtUpdateLive('compose');
         hbtUpdateLive('template');
     }

@@ -42,7 +42,7 @@ final class Editor
         $format = trim((string) Option::get('ai_assist.format_instructions', ''));
         $formatConfigured = $format !== '';
         $tabs = array_filter(['compose'=>Features::on('compose'), 'templates'=>Features::on('templates'),
-            'polish'=>Features::on('polish'), 'instructions'=>true]);
+            'instructions'=>true]);
         $display = Catalog::presentation();
         $models = $defaults = $systems = $links = [];
         foreach ($providers as $key => $label) {
@@ -62,7 +62,7 @@ final class Editor
             'defaultProvider'=>$defaultProvider, 'models'=>$defaults, 'systems'=>$systems,
             'providers'=>$providers,
             'composeUrl'=>url('/hexaweb/ai/compose'), 'templateUrl'=>url('/hexaweb/ai/template'),
-            'polishUrl'=>url('/hexaweb/ai/polish'), 'settingsUrl'=>url('/hexaweb/ai/settings'),
+            'settingsUrl'=>url('/hexaweb/ai/settings'),
             'formatConfigured'=>$formatConfigured, 'formatInstructions'=>$format,
             'threadsContext'=>rtrim(Context::messages($id)), 'tabs'=>$tabs,
             'detailUrl'=>url('/hexaweb/ai/templates'),

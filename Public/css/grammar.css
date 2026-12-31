@@ -1,0 +1,21 @@
+/* The Grammar button's menu and the box above the text. Buttons and menu keep the help desk's own colors; the two soft
+   marks for old and new words read on light and dark alike. */
+.panel-heading.note-toolbar .hbt-grammar .dropdown-menu { min-width: 250px; max-width: 280px; padding: 5px 0; }
+.hbt-grammar .dropdown-header { white-space: normal; font-size: 13px; line-height: 1.4; padding: 4px 15px 7px; }
+.hbt-grammar .dropdown-menu > li > a { padding: 7px 15px; }
+
+/* FreeScout keeps this space free for the save and discard buttons after its last formatting group; that is now ours. */
+@media (min-width: 583px) {
+    .conv-reply-body .hbt-grammar-bar .note-style { margin-right: 5px !important; }
+    .conv-reply-body .hbt-grammar-bar .hbt-grammar { margin-right: 110px !important; }
+}
+
+/* The text color is named because a note's editor turns everything around the note orange, too pale to read a text in. */
+.hbt-grammar-review { padding: 12px 14px; border-bottom: 1px solid rgba(127, 127, 127, .3); color: var(--ht-text, #2a3b47); text-align: left; }
+.hbt-grammar-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.hbt-grammar-text { max-height: 320px; margin-bottom: 12px; overflow: auto; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hbt-grammar-text del, .hbt-grammar-text ins { padding: 0 3px; border-radius: 2px; color: inherit; }
+.hbt-grammar-text del { background: rgba(248, 81, 73, .2); }
+.hbt-grammar-text ins { background: rgba(46, 160, 67, .25); font-weight: 600; text-decoration: none; }
+.hbt-grammar-text del + ins { margin-left: 3px; }
+.hbt-grammar-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

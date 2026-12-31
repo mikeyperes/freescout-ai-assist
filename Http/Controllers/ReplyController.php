@@ -23,12 +23,6 @@ final class ReplyController
         return response()->json($this->reply->run('template', $request));
     }
 
-    /** Polish an existing reply or selection. */
-    public function polish(Request $request)
-    {
-        return response()->json($this->reply->run('polish', $request));
-    }
-
     /** Preview the same prompt without contacting a provider. */
     public function previewPrompt(Request $request)
     {

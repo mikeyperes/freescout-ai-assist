@@ -111,8 +111,11 @@ final class InboxPageTest
             $parts = $response->getData(true)['parts'];
             $html = implode('', array_map(static fn ($id) => $parts['r'.$id], $parts['order']));
         }
+        // Summary: count one visible summary for each of the 50 rows.
+        // Issue: Master Inbox 2.0.0 also names the summary in the chip's title, so counting the words alone found 100.
+        // Solution: count the text a person sees, between its tags. Test: the four inbox page checks run again.
         $desk->check('inbox', $label.' 50 priorities and summaries in one read',
             $response->getStatusCode() === 200 && count($reads) === 1
-            && substr_count($html, 'title="Urgent"') === 50 && substr_count($html, 'Stored insight') === 50, true);
+            && substr_count($html, 'title="Urgent"') === 50 && substr_count($html, '>Stored insight<') === 50, true);
     }
 }

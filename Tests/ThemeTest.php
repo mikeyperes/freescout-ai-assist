@@ -15,8 +15,11 @@ final class ThemeTest
         $themes = new Themes((require $themePath.'/Config/themes.php')['themes']);
         $styles = ['standard'=>''];
         $base = file_get_contents($themePath.'/Public/css/colors.css').file_get_contents($themePath.'/Public/css/interface.css');
-        foreach (array_keys($themes->all()) as $id) {
-            $styles[$id] = $themes->colors($id).$base.file_get_contents($themePath.'/Public/css/'.$id.'.css');
+        // Summary: collect every theme's colors for the browser check.
+        // Issue: Themes 2.3.0 writes the colors of a theme it is handed, no longer of a theme's name, so this check stopped.
+        // Solution: hand over the theme itself. Test: the browser checks of this file run again.
+        foreach ($themes->all() as $id => $theme) {
+            $styles[$id] = $themes->colors($theme).$base.file_get_contents($themePath.'/Public/css/'.$id.'.css');
         }
         $core = file_get_contents($root.'/Modules/HexaCore/Public/css/theme.css');
         $panel = preg_replace('/<link[^>]*>/i','',$panel);
@@ -51,7 +54,7 @@ final class ThemeTest
                 }
             }
             $desk->check('browser',$width.' staff failure hint and untouched draft',str_contains($dom,'data-hint="ok"'));
-            $desk->check('browser',$width.' controls and three offline POST requests '.($reason[1] ?? ''),str_contains($dom,'data-actions="ok"'));
+            $desk->check('browser',$width.' controls and two offline POST requests '.($reason[1] ?? ''),str_contains($dom,'data-actions="ok"'));
         }
     }
 }

@@ -80,7 +80,7 @@
             var isActive = jQuery(this).data('action') === action;
             jQuery(this).css({ background: isActive ? 'var(--hc-surface)' : 'var(--hc-surface-alt)', color: isActive ? 'var(--hc-text)' : 'var(--hc-muted)', fontWeight: isActive ? '700' : '600' });
         });
-        jQuery('#hbt-panel-compose, #hbt-panel-templates, #hbt-panel-polish, #hbt-panel-instructions').hide();
+        jQuery('#hbt-panel-compose, #hbt-panel-templates, #hbt-panel-instructions').hide();
         jQuery('#hbt-panel-' + action).show();
     }
     // Set initial active tab

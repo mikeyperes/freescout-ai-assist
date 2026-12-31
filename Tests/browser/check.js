@@ -28,9 +28,7 @@ jQuery(function () {
                 compare(provider, 'backgroundColor', 'accent');
                 compare(provider, 'color', 'on-accent');
                 compare(panel.querySelector('.hbt-template-extra'), 'color', 'text');
-                compare(panel.querySelector('.hbt-polish-output'), 'backgroundColor', 'surface');
                 compare(panel.querySelector('.hbt-compose-btn'), 'color', 'on-accent');
-                compare(document.querySelector('#hbt-qp-output'), 'color', 'text');
                 document.body.setAttribute('data-' + theme + '-' + mode, 'ok');
             }
         }
@@ -41,16 +39,13 @@ jQuery(function () {
         jQuery('[data-action="templates"]').trigger('click');
         jQuery('.hbt-template-select').val('1').trigger('change');
         jQuery('.hbt-template-btn').trigger('click');
-        jQuery('[data-provider="claude"]').trigger('click');
-        jQuery('[data-action="polish"]').trigger('click');
-        jQuery('.hbt-polish-btn').trigger('click');
-        if (calls.length !== 3) throw Error('request count');
-        ['compose','template','polish'].forEach((action,index) => {
+        if (calls.length !== 2) throw Error('request count');
+        ['compose','template'].forEach((action,index) => {
             const [method,path,id,model] = calls[index];
             if (method !== 'POST' || path !== '/hexaweb/ai/' + action ||
-                id !== (index === 2 ? 'claude' : 'gpt') || model !== config.models[id]) throw Error(action);
+                id !== 'gpt' || model !== config.models[id]) throw Error(action);
         });
-        if (jQuery('.hbt-polish-output').val() !== 'Example reply') throw Error('result');
+        if (jQuery('.hbt-output-tpl').val() !== 'Example reply') throw Error('result');
         document.body.dataset.actions = 'ok';
         // An error should appear in the panel without replacing the draft.
         const hint = 'The AI account is out of credits. Contact an administrator.';

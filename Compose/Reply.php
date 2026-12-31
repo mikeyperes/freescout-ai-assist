@@ -19,9 +19,9 @@ final class Reply
     public function run(string $action, Request $request, bool $preview = false): array
     {
         Core::access()->requireWrite();
-        abort_unless(in_array($action, ['compose','template','polish'], true), 422);
+        abort_unless(in_array($action, ['compose','template'], true), 422);
         abort_unless(Features::on('panel') && Features::on($action === 'template' ? 'templates' : $action), 403);
-        foreach (['prompt','text','email_body','provider','model','context_mode','extra','page_url'] as $field) {
+        foreach (['prompt','email_body','provider','model','context_mode','extra','page_url'] as $field) {
             $value = $request->input($field);
             abort_if($value !== null && (!is_string($value) || strlen($value) > 1000000), 422);
         }

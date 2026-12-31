@@ -1,3 +1,10 @@
+## 2.1.0 - 2026-12-31
+- Added: The Grammar button works on the selected text or on all of it, in notes, forwards, new conversations and a saved note being changed as well as in replies. It marks the changes before anything is replaced, keeps bold, links, lists and pictures, and has an Undo.
+- Added: One activity line for each correction: who, which style, how long and whether anything changed. Never the text.
+- Changed: "Polish" became "Grammar" with five styles: Fix grammar, Make it clearer, Make it shorter, Make it friendlier, Make it more formal. The button moved from beside Send Reply into the editor's bar, and the Polish tab's work is done there too. The switch is the same one and keeps its setting.
+- Changed: Corrections follow the phone app's rules and its AI model (Claude Haiku 5.5), set under Manage, Mobile app & API. A style added for the app appears on the website by itself.
+- Fixed: The module's browser and inbox tests run again with Themes 2.3.0 and Master Inbox 2.0.0.
+
 ## 2.0.4 - 2026-12-28
 - Added: Full-page query counts for both inbox routes and perspectives, standalone rows and disabled columns.
 - Changed: Priority and summary now share the authorized collection supplied by Master Inbox 1.11.0.
